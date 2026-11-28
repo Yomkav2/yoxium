@@ -50,7 +50,7 @@ export const TrackCard = memo(
           showTrackMenu(track, e.clientX, e.clientY, albumId);
         }}
         style={{ contain: "layout style" }}
-        className="group flex w-full flex-col gap-3 rounded-xl glass-surface bg-surface-1 p-3 text-left raised transition-[background-color] duration-75 ease-out hover:bg-surface-2 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-white/20"
+        className="group flex w-full flex-col gap-3 rounded-md border border-white/10 bg-surface-1 p-3 text-left transition-colors duration-100 hover:border-accent/40 hover:bg-accent/[0.04] cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-accent/50"
       >
         <div className="relative">
           <Cover src={track.cover} rounded="rounded-lg" track={track} onContextMenu={e=>{e.preventDefault();e.stopPropagation();showTrackMenu(track,e.clientX,e.clientY,albumId);}} className="aspect-square h-auto w-full" />

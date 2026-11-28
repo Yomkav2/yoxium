@@ -45,7 +45,7 @@ try {
 
     $androidCrateType = [regex]::Replace(
         $cargoToml,
-        '(?m)^crate-type = \["staticlib", "rlib"\]$',
+        '(?m)^crate-type = \["staticlib", "rlib"\]\r?$',
         'crate-type = ["staticlib", "cdylib", "rlib"]',
         1
     )

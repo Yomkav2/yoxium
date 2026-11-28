@@ -81,8 +81,8 @@ export function PlaylistsPage() {
     <div className="flex flex-col gap-6 p-4 sm:p-6 fade-in pb-16">
       {/* Header */}
       <header className="flex flex-col sm:flex-row items-center sm:items-end text-center sm:text-left gap-4 sm:gap-5">
-        <div className="grid h-28 w-28 sm:h-36 sm:w-36 shrink-0 place-items-center rounded-2xl glass-surface bg-surface-1 border border-white/10 shadow-[0_16px_40px_rgba(0,0,0,0.8)]">
-          <ListMusic size={52} className="text-white sm:w-16 sm:h-16" strokeWidth={1.8} />
+        <div className="grid h-28 w-28 sm:h-36 sm:w-36 shrink-0 place-items-center rounded-md border border-accent/40 bg-surface-1 text-accent">
+          <ListMusic size={52} className="sm:w-16 sm:h-16" strokeWidth={1.8} />
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-text-3">
@@ -115,10 +115,10 @@ export function PlaylistsPage() {
             key={key}
             onClick={() => setActiveTab(key)}
             className={cn(
-              "h-8 shrink-0 rounded-lg px-3.5 text-xs font-semibold raised transition-colors",
+              "h-8 shrink-0 rounded-md border px-3.5 text-xs font-semibold transition-colors",
               activeTab === key
-                ? "bg-text-1 text-black font-bold"
-                : "bg-surface-2 text-text-2 hover:bg-surface-3 hover:text-text-1"
+                ? "border-accent/50 bg-accent/10 text-accent font-bold"
+                : "border-white/10 bg-transparent text-text-2 hover:border-accent/40 hover:text-text-1"
             )}
           >
             {label}
@@ -142,7 +142,7 @@ export function PlaylistsPage() {
             return (
               <div
                 key={`${p.provider}-${p.id}`}
-                className="group relative flex flex-col gap-3 rounded-xl glass-surface bg-surface-1 p-3 text-left raised transition-all hover:bg-surface-2"
+                className="group relative flex flex-col gap-3 rounded-md border border-white/10 bg-surface-1 p-3 text-left transition-colors hover:border-accent/40 hover:bg-accent/[0.04]"
                 onContextMenu={(e) => {
                   e.preventDefault();
                   void togglePlaylist(p);

@@ -18,7 +18,7 @@ export function LiquidGlassBottomNav() {
   return (
     <nav
       aria-label="Mobile Navigation"
-      className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+8px)] inset-x-2 z-40 mx-auto flex h-16 max-w-lg items-center rounded-2xl border border-white/10 bg-[#101010]/95 px-1 backdrop-blur-xl"
+      className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+8px)] inset-x-2 z-40 mx-auto flex h-16 max-w-lg items-center rounded-md border border-white/10 bg-[#101010]/95 px-1 backdrop-blur-xl"
     >
       {navItems.map(({ to, label, icon: Icon }) => (
         <NavLink
@@ -27,7 +27,7 @@ export function LiquidGlassBottomNav() {
           end={to === "/"}
           className={({ isActive }) =>
             cn(
-              "relative flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl transition-colors active:bg-white/10",
+              "relative flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-sm transition-colors active:bg-white/10",
               isActive
                 ? "text-accent"
                 : "text-text-3 hover:text-text-1 hover:bg-white/5",

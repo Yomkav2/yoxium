@@ -248,8 +248,8 @@ export function Liked() {
   return (
     <div className="flex flex-col gap-6 p-4 sm:p-6 fade-in">
       <header className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-4 sm:gap-5">
-        <div className="grid h-28 w-28 sm:h-40 sm:w-40 shrink-0 place-items-center rounded-xl bg-accent shadow-[0_16px_44px_-16px_var(--color-accent-glow,rgba(225,45,45,0.5))]">
-          <Heart size={44} className="text-white sm:w-[52px] sm:h-[52px]" fill="currentColor" strokeWidth={0} />
+        <div className="grid h-28 w-28 sm:h-40 sm:w-40 shrink-0 place-items-center rounded-md border border-accent/40 bg-surface-1 text-accent">
+          <Heart size={44} className="text-accent sm:w-[52px] sm:h-[52px]" fill="currentColor" strokeWidth={0} />
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-2 sm:gap-3 pb-1">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-text-2">
@@ -267,7 +267,7 @@ export function Liked() {
             <div className="mt-1 flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
               <button
                 onClick={() => playQueue(visibleTracks, 0, "Liked Songs")}
-                className="flex items-center gap-2 rounded-full bg-text-1 px-5 py-2 text-sm font-semibold text-black raised transition-transform hover:scale-[1.03]"
+                className="flex items-center gap-2 rounded-md bg-accent px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-strong"
               >
                 <Play size={15} fill="currentColor" strokeWidth={0} />
                 {t("playlist.play")}
@@ -277,7 +277,7 @@ export function Liked() {
                 disabled={downloading}
                 onClick={handleDownloadZip}
                 title={t("playlist.downloadZip", "Download tracks (.zip)")}
-                className="flex items-center gap-2 rounded-full bg-surface-2 hover:bg-surface-3 px-4 py-2 text-sm font-medium text-text-1 border border-white/10 raised transition-colors disabled:opacity-50"
+                className="flex items-center gap-2 rounded-md border border-white/10 bg-surface-1 px-4 py-2 text-sm font-medium text-text-1 transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-50"
               >
                 {downloading ? <Loader2 size={15} className="animate-spin text-accent" /> : <Download size={15} />}
                 <span>{downloading ? t("playlist.downloading", "Downloading…") : t("playlist.downloadZip", "Download (.zip)")}</span>
@@ -308,10 +308,10 @@ export function Liked() {
                 key={f}
                 onClick={() => setActiveFilter(f)}
                 className={cn(
-                  "h-8 rounded-lg px-3.5 text-xs font-semibold raised transition-colors",
+                  "h-8 rounded-md border px-3.5 text-xs font-semibold transition-colors",
                   activeFilter === f
-                    ? "bg-text-1 text-black font-bold"
-                    : "bg-surface-2 text-text-2 hover:bg-surface-3 hover:text-text-1",
+                    ? "border-accent/50 bg-accent/10 text-accent font-bold"
+                    : "border-white/10 bg-transparent text-text-2 hover:border-accent/40 hover:text-text-1",
                 )}
               >
                 {label}

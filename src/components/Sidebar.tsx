@@ -161,10 +161,10 @@ function NavItem({
       title={collapsed ? label : undefined}
       className={({ isActive }) =>
         cn(
-          "flex h-10 shrink-0 w-full items-center rounded-lg text-sm font-medium transition-colors overflow-hidden",
+          "flex h-10 shrink-0 w-full items-center rounded-md border border-transparent text-sm font-medium transition-colors overflow-hidden",
           isActive
-            ? "bg-surface-2 text-text-1"
-            : "text-text-2 hover:bg-surface-2/60 hover:text-text-1",
+            ? "border-accent/25 bg-accent/10 text-accent"
+            : "text-text-2 hover:border-white/10 hover:bg-white/[0.025] hover:text-text-1",
         )
       }
     >
@@ -351,7 +351,6 @@ function SettingsSidebar() {
 function MainSidebar() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const location = useLocation();
   const pinVisibility = useConfig((s) => s.config.pinVisibility);
   const sidebarCollapsed = useConfig((s) => s.config.sidebarCollapsed === true);
   const pinsCollapsible = useConfig((s) => s.config.pinsCollapsible === true);
@@ -398,9 +397,6 @@ function MainSidebar() {
     if (!albumsLoaded) void loadAlbums();
     if (!pinnedLoaded) void loadPinned();
   }, [albumsLoaded, pinnedLoaded, loadAlbums, loadPinned]);
-
-  const isLikedActive = location.pathname.startsWith("/liked");
-  const isPlaylistsActive = location.pathname === "/playlists" || /^\/playlists\/(yandex|soundcloud|spotify|deezer|ytmusic|vk)$/.test(location.pathname);
 
   const moveTrack = (from: number, to: number) => {
     if (to < 0 || to >= pinned.length) return;
@@ -700,7 +696,7 @@ function MainSidebar() {
       <NavItem to="/search" icon={Search} label={t("nav.search")} collapsed={sidebarCollapsed} />
       <NavItem to="/liked" icon={Heart} label={t("nav.liked")} collapsed={sidebarCollapsed} />
 
-      {!sidebarCollapsed && isLikedActive && (
+      {!sidebarCollapsed && (
         <div className="ml-3 flex flex-col gap-0.5 border-l border-white/10 pl-2 my-1 animate-in fade-in duration-150">
           {[
             ["yandex", t("search.yandex")],
@@ -723,7 +719,7 @@ function MainSidebar() {
         label={t("nav.playlists", "Playlists")}
         collapsed={sidebarCollapsed}
       />
-      {!sidebarCollapsed && isPlaylistsActive && (
+      {!sidebarCollapsed && (
         <div className="ml-3 flex flex-col gap-0.5 border-l border-white/10 pl-2 my-1 animate-in fade-in duration-150">
           {[
             ["yandex", t("search.yandex")],

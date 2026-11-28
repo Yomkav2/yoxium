@@ -1,6 +1,6 @@
 [package]
 name = "yoxium"
-version = "0.6.15"
+version = "0.6.16"
 description = "Yoxium — music player for SoundCloud and Yandex Music"
 authors = ["Tosha"]
 edition = "2021"
