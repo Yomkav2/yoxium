@@ -360,8 +360,11 @@ button {
 /* Match YoxiHub's tighter control geometry while keeping the music artwork and
    circular transport controls round. */
 [class~="rounded-sm"] { border-radius: 2px !important; }
-[class~="rounded-md"] { border-radius: 4px !important; }
-[class~="rounded-lg"] { border-radius: 6px !important; }
-[class~="rounded-xl"] { border-radius: 8px !important; }
-[class~="rounded-2xl"] { border-radius: 12px !important; }
-[class~="rounded-3xl"] { border-radius: 14px !important; }
+[class~="rounded-md"], [class~="rounded-lg"], [class~="rounded-xl"], [class~="rounded-2xl"], [class~="rounded-3xl"] { border-radius: 4px !important; }
+
+/* Flat hub-style controls: use label/accent changes instead of pill-shaped hover fills. */
+button[class*="bg-surface-"] { background-color: transparent !important; }
+button[class~="rounded-full"] { border-radius: 4px !important; }
+:is(button, a, [role="button"])[class*="hover:bg-surface"]:hover,
+:is(button, a, [role="button"])[class*="hover:bg-white"]:hover { background-color: transparent !important; }
+button[class~="raised"] { box-shadow: none !important; }

@@ -98,6 +98,10 @@
   },
   "search": {
     "placeholder": "Search tracks…",
+    "chooseProvider": "Choose a service first",
+    "byTitle": "Track title",
+    "byArtist": "Artist",
+    "submit": "Search",
     "soundcloud": "SoundCloud",
     "yandex": "Yandex Music",
     "empty": "Type something to start searching",
@@ -665,6 +669,7 @@
   "wave": {
     "queueTitle": "My Wave Queue",
     "restart": "Restart Wave",
+    "repeatTrack": "Repeat track",
     "modes": "Wave Modes",
     "default": "Default",
     "energetic": "Energetic",

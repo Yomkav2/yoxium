@@ -8,6 +8,7 @@ import { ProviderBadge } from "./ProviderBadge";
 import { ArtistLinks } from "./ArtistLinks";
 import { usePlayer } from "../lib/player";
 import { formatReleaseDate } from "../lib/format";
+import { CopyTrackTitleButton } from "./CopyTrackTitleButton";
 
 interface TrackCardProps {
   track: Track;
@@ -73,10 +74,11 @@ export const TrackCard = memo(
           </span>
         </div>
         <span className="min-w-0">
-          <span className="flex items-center gap-1.5">
+          <span className="group/title flex items-center gap-1.5">
             <span className={`min-w-0 flex-1 truncate text-sm font-medium ${isCurrent ? "text-accent" : "text-text-1"}`}>
               {track.title}
             </span>
+            <CopyTrackTitleButton track={track} />
           </span>
           <span className="mt-0.5 flex items-center justify-between gap-1 text-[13px] text-text-2">
             <span className="truncate">

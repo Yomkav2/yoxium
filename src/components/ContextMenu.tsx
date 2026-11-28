@@ -11,10 +11,8 @@ import {
   ListPlus,
   Maximize2,
   Pause,
-  Pin,
   Play,
   Radio,
-  Repeat1,
   Share2,
   ThumbsDown,
   Trash2,
@@ -27,14 +25,13 @@ import { useToast } from "../lib/albums";
 import { useAlbums } from "../lib/albums";
 import { useCoverModal } from "../lib/coverModal";
 import { useLikes } from "../lib/likes";
-import { usePinned } from "../lib/pinned";
 import { usePlayer } from "../lib/player";
 import type { Track } from "../lib/types";
 import { cn } from "../lib/format";
 import { menuPosition } from "../lib/menuPosition";
 import { communityError } from "../lib/community";
 import { useLocalTrackEditor } from "./LocalTrackEditor";
-import { inTauri, ipc } from "../lib/ipc";
+import { ipc } from "../lib/ipc";
 
 interface MenuState {
   open: boolean;
@@ -80,10 +77,8 @@ export function ContextMenu() {
   const [sub, setSub] = useState<Sub>("none");
   const [newName, setNewName] = useState("");
   const likes = useLikes();
-  const pinnedStore = usePinned();
   const albums = useAlbums((s) => s.albums);
   const toast = useToast((s) => s.show);
-  const loop = usePlayer((s) => s.loop);
 
   useEffect(() => {
     if (!open) {
@@ -272,28 +267,6 @@ export function ContextMenu() {
             hide();
           },
         )}
-        {iconBtn(
-          loop === "one",
-          t("menu.repeat"),
-          <Repeat1 size={15} />,
-          () => {
-            usePlayer.setState({ loop: "one" });
-            toast(t("menu.repeatOn"));
-            hide();
-          },
-        )}
-        {iconBtn(
-          pinnedStore.isPinned(track),
-          pinnedStore.isPinned(track) ? t("menu.unpin") : t("menu.pin"),
-          <Pin size={15} fill={pinnedStore.isPinned(track) ? "currentColor" : "none"} />,
-          () => {
-            void pinnedStore
-              .toggle(track)
-              .then(() => toast(pinnedStore.isPinned(track) ? t("menu.pinned") : t("menu.unpinned")))
-              .catch(() => toast(t("common.error")));
-            hide();
-          },
-        )}
       </div>
 
       <div className="mx-1 my-1 border-t border-white/10" />
@@ -345,11 +318,6 @@ export function ContextMenu() {
 
           <div className="mx-1 my-1 border-t border-white/5" />
 
-          {item(t("menu.copyTitle"), <Copy size={15} />, () => {
-            const copied = inTauri ? ipc("copy_track_title", { track }) : navigator.clipboard?.writeText(track.title) ?? Promise.reject(new Error("clipboard_unavailable"));
-            void copied.then(() => toast(t("menu.titleCopied"))).catch(() => toast(t("common.error")));
-            hide();
-          })}
           {track.provider === "local" && item(t("local.editTrack"), <Pencil size={15}/>, () => { useLocalTrackEditor.getState().show(track); hide(); })}
           {/* Group 3: Media & Sharing */}
           <div className="flex flex-col">

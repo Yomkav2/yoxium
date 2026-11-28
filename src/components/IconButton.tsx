@@ -12,11 +12,11 @@ export function IconButton({ active, className, type, children, ...rest }: IconB
       type={type ?? "button"}
       aria-pressed={active}
       className={cn(
-        "relative grid place-items-center rounded-lg p-2 transition-all duration-200 outline-none",
+        "relative grid place-items-center rounded-none p-2 transition-colors duration-150 outline-none",
         "disabled:cursor-default disabled:text-text-3 disabled:hover:bg-transparent disabled:hover:text-text-3",
         active
-          ? "text-accent hover:text-accent-strong hover:bg-surface-2"
-          : "text-text-2 hover:bg-surface-2 hover:text-text-1",
+          ? "text-accent hover:text-accent-strong"
+          : "text-text-3 hover:text-text-1",
         className,
       )}
       {...rest}

@@ -5,6 +5,7 @@ import {
   ListMusic,
   Maximize2,
   Pause,
+  Pin,
   PictureInPicture2,
   Play,
   Repeat,
@@ -20,6 +21,7 @@ import { cn } from "../lib/format";
 import { inTauri, ipc } from "../lib/ipc";
 import { useConfig } from "../lib/config";
 import { useLikes } from "../lib/likes";
+import { usePinned } from "../lib/pinned";
 import { currentTrack, usePlayer } from "../lib/player";
 import { Cover } from "./Cover";
 import { IconButton } from "./IconButton";
@@ -31,6 +33,7 @@ import { ArtistLinks } from "./ArtistLinks";
 import { showTrackMenu } from "./ContextMenu";
 import { CoverHoverCard } from "./CoverHoverCard";
 import { SleepTimerMenu } from "./SleepTimerMenu";
+import { CopyTrackTitleButton } from "./CopyTrackTitleButton";
 import { revealTrack } from "../lib/trackReveal";
 import { useQueueDrawer } from "../lib/queueDrawer";
 import { useEqualizerModal } from "../lib/equalizerModal";
@@ -70,6 +73,8 @@ export function PlayerBar() {
   const track = s.track;
   const liked = useLikes((store) => Boolean(store.loaded && track && store.isLiked(track)));
   const toggleLike = useLikes((store) => store.toggle);
+  const pinned = usePinned((store) => Boolean(track && store.isPinned(track)));
+  const togglePinned = usePinned((store) => store.toggle);
   const equalizerEnabled = useConfig((c) => c.config.equalizerEnabled === true);
   const queueOpen = useQueueDrawer((st) => st.open);
   const eqOpen = useEqualizerModal((st) => st.open);
@@ -113,7 +118,7 @@ export function PlayerBar() {
           <div className="min-w-0 flex-1">
             {track ? (
               <>
-                <div className="truncate text-sm font-medium text-text-1">{track.title}</div>
+                <div className="flex min-w-0 items-center gap-1"><span className="truncate text-sm font-medium text-text-1">{track.title}</span><CopyTrackTitleButton track={track} alwaysVisible/></div>
                 <div className="mt-0.5 flex items-center gap-2 truncate text-xs text-text-2">
                   <ArtistLinks track={track} className="truncate" />
                   <ProviderBadge provider={track.provider} />
@@ -145,6 +150,7 @@ export function PlayerBar() {
             >
               <ThumbsDown size={16} />
             </IconButton>
+            <IconButton aria-label={pinned ? t("menu.unpin") : t("menu.pin")} title={pinned ? t("menu.unpin") : t("menu.pin")} active={pinned} onClick={() => track && void togglePinned(track)}><Pin size={16} fill={pinned ? "currentColor" : "none"}/></IconButton>
             <button
               type="button"
               aria-label={liked ? t("menu.unlike") : t("menu.like")}

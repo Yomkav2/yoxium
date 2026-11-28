@@ -13,6 +13,7 @@ import {
   PanelLeftOpen,
   PanelRightClose,
   PanelRightOpen,
+  Pause,
   Play,
   Plus,
   Search,
@@ -33,6 +34,8 @@ import { HorizontalPins } from "./HorizontalPins";
 import { Cover } from "./Cover";
 import { ProviderBadge } from "./ProviderBadge";
 import type { LucideIcon } from "lucide-react";
+import type { Track } from "../lib/types";
+import { ProviderNavPopover } from "./ProviderNavPopover";
 
 function DiscordIcon({ size = 16, className }: { size?: number; className?: string }) {
   return (
@@ -148,11 +151,13 @@ function NavItem({
   icon: Icon,
   label,
   collapsed = false,
+  provider,
 }: {
   to: string;
   icon: LucideIcon;
   label: string;
   collapsed?: boolean;
+  provider?: Track["provider"];
 }) {
   return (
     <NavLink
@@ -169,7 +174,7 @@ function NavItem({
       }
     >
       <div className="grid h-10 w-10 shrink-0 place-items-center">
-        <Icon size={18} strokeWidth={1.9} />
+        {provider ? <ProviderBadge provider={provider} className="h-4 w-4" /> : <Icon size={18} strokeWidth={1.9} />}
       </div>
       <span className={cn("truncate min-w-0 pr-3 transition-opacity duration-150", collapsed ? "opacity-0 pointer-events-none" : "opacity-100")}>
         {label}
@@ -386,6 +391,11 @@ function MainSidebar() {
   const reorderPlaylists = usePinned((s) => s.reorderPlaylists);
   const togglePlaylist = usePinned((s) => s.togglePlaylist);
   const playQueue = usePlayer((s) => s.playQueue);
+  const playingTrackKey = usePlayer((s) => {
+    const track = s.queue[s.order[s.orderPos]];
+    return track ? `${track.provider}:${track.id}` : null;
+  });
+  const isPlaying = usePlayer((s) => s.playing);
 
   // Drag and drop state for pinned tracks and playlists
   const [draggedTrackIndex, setDraggedTrackIndex] = useState<number | null>(null);
@@ -469,53 +479,48 @@ function MainSidebar() {
         }}
         title={`${track.title} • ${track.artist}`}
         className={cn(
-          "group relative flex h-10 w-full items-center rounded-lg overflow-hidden text-left transition-all hover:bg-surface-2/60 cursor-pointer",
+          "group relative flex h-11 w-full items-center overflow-hidden text-left transition-colors hover:bg-white/[0.025] cursor-pointer",
           !sidebarCollapsed && "cursor-grab active:cursor-grabbing",
           draggedTrackIndex === i && "opacity-40",
           dragOverTrackIndex === i && "border-t-2 border-accent bg-accent/10",
         )}
       >
-        <div className="grid h-10 w-10 shrink-0 place-items-center">
-          <Cover src={track.cover} size={28} rounded="rounded" />
+        <div className="grid h-11 w-10 shrink-0 place-items-center">
+          <Cover src={track.cover} size={30} rounded="rounded-sm" />
         </div>
-        <span className={cn(
-          "min-w-0 flex-1 truncate text-[13px] font-medium text-text-2 hover:text-text-1 transition-opacity duration-150",
-          sidebarCollapsed ? "opacity-0 pointer-events-none" : "opacity-100"
-        )}>
-          {track.title}
+        <span className={cn("min-w-0 flex-1 pr-1 transition-opacity duration-150", sidebarCollapsed ? "opacity-0 pointer-events-none" : "opacity-100")}>
+          <span className="block truncate text-[12px] font-medium text-text-1">{track.title}</span>
+          <span className="block truncate text-[10px] text-text-3">{track.artist}</span>
         </span>
         {!sidebarCollapsed && (
-          <div className="flex items-center opacity-0 group-hover:opacity-100 transition-opacity gap-0.5 pr-1.5 shrink-0">
+          <div className="flex items-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity gap-0.5 pr-1 shrink-0">
             <button
               type="button"
-              title="Move up"
+              title={t("widgets.moveUp", "Move up")}
               onClick={(e) => {
                 e.stopPropagation();
                 moveTrack(i, i - 1);
               }}
               disabled={i === 0}
-              className="grid h-5 w-5 place-items-center rounded text-text-3 hover:text-text-1 disabled:opacity-20 cursor-pointer"
+              className="grid h-5 w-5 place-items-center text-text-3 hover:text-accent disabled:opacity-20 cursor-pointer"
             >
               <ChevronUp size={12} />
             </button>
             <button
               type="button"
-              title="Move down"
+              title={t("widgets.moveDown", "Move down")}
               onClick={(e) => {
                 e.stopPropagation();
                 moveTrack(i, i + 1);
               }}
               disabled={i === pinned.length - 1}
-              className="grid h-5 w-5 place-items-center rounded text-text-3 hover:text-text-1 disabled:opacity-20 cursor-pointer"
+              className="grid h-5 w-5 place-items-center text-text-3 hover:text-accent disabled:opacity-20 cursor-pointer"
             >
               <ChevronDown size={12} />
             </button>
-            <Play
-              size={12}
-              className="ml-1 shrink-0 text-text-3"
-              fill="currentColor"
-              strokeWidth={0}
-            />
+            <button type="button" aria-label={playingTrackKey === `${track.provider}:${track.id}` && isPlaying ? t("player.pause") : t("player.play")} title={playingTrackKey === `${track.provider}:${track.id}` && isPlaying ? t("player.pause") : t("player.play")} onClick={(event) => { event.stopPropagation(); if (playingTrackKey === `${track.provider}:${track.id}`) usePlayer.getState().toggle(); else playQueue(pinned, i); }} className="grid h-5 w-5 place-items-center text-text-3 hover:text-accent">
+              {playingTrackKey === `${track.provider}:${track.id}` && isPlaying ? <Pause size={12} /> : <Play size={12} fill="currentColor" strokeWidth={0} />}
+            </button>
           </div>
         )}
       </div>
@@ -577,32 +582,8 @@ function MainSidebar() {
             <Search size={15} strokeWidth={2} />
             <span className="hidden sm:inline">{t("nav.search")}</span>
           </NavLink>
-          <NavLink
-            to="/liked"
-            title={t("nav.liked")}
-            className={({ isActive }) =>
-              cn(
-                "flex h-8 shrink-0 items-center gap-2 px-2.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap",
-                isActive ? "bg-surface-2 text-text-1 font-semibold" : "text-text-2 hover:bg-surface-2/60 hover:text-text-1",
-              )
-            }
-          >
-            <Heart size={15} strokeWidth={2} />
-            <span className="hidden sm:inline">{t("nav.liked")}</span>
-          </NavLink>
-          <NavLink
-            to="/playlists"
-            title={t("nav.playlists")}
-            className={({ isActive }) =>
-              cn(
-                "flex h-8 shrink-0 items-center gap-2 px-2.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap",
-                isActive ? "bg-surface-2 text-text-1 font-semibold" : "text-text-2 hover:bg-surface-2/60 hover:text-text-1",
-              )
-            }
-          >
-            <ListMusic size={15} strokeWidth={2} />
-            <span className="hidden sm:inline">{t("nav.playlists")}</span>
-          </NavLink>
+          <ProviderNavPopover kind="liked" label={t("nav.liked")} className="flex h-8 shrink-0 items-center gap-2 px-2.5 rounded-sm text-xs font-medium text-text-2 transition-colors hover:text-accent whitespace-nowrap" />
+          <ProviderNavPopover kind="playlists" label={t("nav.playlists")} className="flex h-8 shrink-0 items-center gap-2 px-2.5 rounded-sm text-xs font-medium text-text-2 transition-colors hover:text-accent whitespace-nowrap" />
           <NavLink
             to="/local"
             title={t("nav.local")}
@@ -707,7 +688,7 @@ function MainSidebar() {
             ["vk", "VK Музыка"],
             ["local", t("liked.localSection", "Локальные")],
           ].map(([provider, label]) => (
-            <NavItem key={provider} to={`/liked/${provider}`} icon={Heart} label={label} />
+            <NavItem key={provider} to={`/liked/${provider}`} icon={Heart} label={label} provider={provider as Track["provider"]} />
           ))}
         </div>
       )}
@@ -729,7 +710,7 @@ function MainSidebar() {
             ["ytmusic", "YouTube Music"],
             ["vk", "VK Музыка"],
           ].map(([provider, label]) => (
-            <NavItem key={provider} to={`/playlists/${provider}`} icon={ListMusic} label={label} />
+            <NavItem key={provider} to={`/playlists/${provider}`} icon={ListMusic} label={label} provider={provider as Track["provider"]} />
           ))}
         </div>
       )}

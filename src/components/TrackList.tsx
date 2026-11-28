@@ -12,6 +12,7 @@ import { useTrackReveal } from "../lib/useTrackReveal";
 import { useTrackReorder } from "../lib/useTrackReorder";
 import { ProviderBadge } from "./ProviderBadge";
 import { ArtistLinks } from "./ArtistLinks";
+import { CopyTrackTitleButton } from "./CopyTrackTitleButton";
 
 interface TrackRowProps {
   track: Track;
@@ -93,7 +94,7 @@ export const TrackRow = memo(
       </div>
 
       <span className="min-w-0">
-        <span className="flex items-center gap-2">
+          <span className="group/title flex min-w-0 items-center gap-1.5">
           <span
             className={cn(
               "truncate text-sm font-medium",
@@ -102,6 +103,7 @@ export const TrackRow = memo(
           >
             {track.title}
           </span>
+            <CopyTrackTitleButton track={track} />
           <ProviderBadge provider={track.provider} />
         </span>
         <span className="mt-0.5 flex items-center gap-1.5 truncate text-[13px] text-text-2">

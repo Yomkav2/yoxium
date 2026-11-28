@@ -92,6 +92,10 @@
   },
   "search": {
     "placeholder": "Поиск треков…",
+    "chooseProvider": "Сначала выберите сервис",
+    "byTitle": "По названию трека",
+    "byArtist": "По исполнителю",
+    "submit": "Найти",
     "soundcloud": "SoundCloud",
     "yandex": "Яндекс Музыка",
     "empty": "Введите что-нибудь для поиска",
@@ -667,6 +671,7 @@
   "wave": {
     "queueTitle": "Очередь Моей волны",
     "restart": "Перезапустить волну",
+    "repeatTrack": "Повтор трека",
     "modes": "Режимы волны",
     "default": "По умолчанию",
     "energetic": "Бодрое",

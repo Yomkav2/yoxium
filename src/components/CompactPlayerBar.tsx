@@ -5,6 +5,7 @@ import {
   ListMusic,
   Maximize2,
   Pause,
+  Pin,
   Play,
   Repeat,
   Repeat1,
@@ -19,6 +20,7 @@ import { useShallow } from "zustand/react/shallow";
 import { useConfig } from "../lib/config";
 import { currentTrack, usePlayer } from "../lib/player";
 import { useLikes } from "../lib/likes";
+import { usePinned } from "../lib/pinned";
 import { useQueueDrawer } from "../lib/queueDrawer";
 import { useEqualizerModal } from "../lib/equalizerModal";
 import { cn } from "../lib/format";
@@ -30,6 +32,7 @@ import { HoverVolumeSlider } from "./HoverVolumeSlider";
 import { showTrackMenu } from "./ContextMenu";
 import { SleepTimerMenu } from "./SleepTimerMenu";
 import { playerPoint } from "../lib/playerLayout";
+import { CopyTrackTitleButton } from "./CopyTrackTitleButton";
 export function CompactPlayerBar({ floating }: { floating: boolean }) {
   const { t } = useTranslation();
   const s = usePlayer(
@@ -47,6 +50,7 @@ export function CompactPlayerBar({ floating }: { floating: boolean }) {
   const track = s.track,
     actions = usePlayer.getState();
   const liked = useLikes((store) => !!track && store.isLiked(track));
+  const pinned = usePinned((store) => !!track && store.isPinned(track));
   const config = useConfig(
     useShallow((s) => ({
       x: s.config.playerBarX ?? 0.5,
@@ -221,9 +225,7 @@ export function CompactPlayerBar({ floating }: { floating: boolean }) {
             }
           }}
         >
-          <p className="truncate text-sm font-semibold">
-            {track?.title ?? t("player.nowPlaying")}
-          </p>
+          <div className="flex min-w-0 items-center gap-1"><p className="truncate text-sm font-semibold">{track?.title ?? t("player.nowPlaying")}</p>{track && <CopyTrackTitleButton track={track} alwaysVisible/>}</div>
           <p className="truncate text-xs text-text-3">
             {track?.artist ?? "Yoxium"}
           </p>
@@ -302,6 +304,7 @@ export function CompactPlayerBar({ floating }: { floating: boolean }) {
           >
             <Heart size={16} fill={liked ? "currentColor" : "none"} />
           </IconButton>
+          <IconButton aria-label={t(pinned ? "menu.unpin" : "menu.pin")} active={pinned} disabled={!track} onClick={() => { if (track) void usePinned.getState().toggle(track); }}><Pin size={16} fill={pinned ? "currentColor" : "none"}/></IconButton>
           {s.wave && (
             <IconButton
               aria-label={t("menu.dislikeTrack")}
