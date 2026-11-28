@@ -1,0 +1,70 @@
+[package]
+name = "yoxium"
+version = "0.6.14"
+description = "Yoxium — music player for SoundCloud and Yandex Music"
+authors = ["Tosha"]
+edition = "2021"
+
+[lib]
+name = "yoxium_lib"
+crate-type = ["staticlib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+webview2-com = "0.39.1"
+windows = { version = "0.62", features = ["Win32_UI_Controls", "Win32_UI_WindowsAndMessaging"] }
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
+tauri-plugin-deep-link = "2"
+rfd = "0.15"
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+ndk-context = "0.1"
+
+[dependencies]
+tauri = { version = "2", features = ["custom-protocol", "tray-icon"] }
+tauri-plugin-opener = "2"
+tauri-plugin-clipboard-manager = "2"
+tauri-plugin-notification = "2"
+tiny_http = "0.12"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["time", "rt", "net", "io-util", "sync", "macros"] }
+reqwest = { version = "0.12", default-features = false, features = [
+  "json",
+  "rustls-tls",
+  "gzip",
+  "blocking",
+  "system-proxy",
+  "socks", "multipart",
+] }
+base64 = "0.22"
+regex = "1"
+md-5 = "0.10"
+hmac = "0.12"
+sha2 = "0.10"
+quick-xml = "0.38"
+log = "0.4"
+futures = "0.3"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+id3 = "1.17.2"
+lofty = "0.25.4"
+rand = "0.9"
+urlencoding = "2.1"
+blowfish = "0.9"
+cipher = "0.4"
+cbc = "0.1"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

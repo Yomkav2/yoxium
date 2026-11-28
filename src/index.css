@@ -1,0 +1,367 @@
+@import "@fontsource-variable/inter";
+@import "tailwindcss";
+
+/* Display face for the wordmark (user-supplied Syncopate build with Cyrillic). */
+@font-face {
+  font-family: "Syncopate RUS";
+  src: url("./assets/fonts/SyncopateRus.ttf") format("truetype");
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ── Design tokens ────────────────────────────────────────────────────
+   AMOLED-pure black base, solid surfaces, single red accent.
+   No gradients on controls — depth comes from a subtle top highlight. */
+@theme {
+  --color-bg: #000000;
+  --color-surface-1: #0a0a0a;
+  --color-surface-2: #141414;
+  --color-surface-3: #1d1d1d;
+  --color-elevated: #242424;
+  --color-line: #1f1f1f;
+  --color-text-1: #f5f5f5;
+  --color-text-2: #a6a6a6;
+  --color-text-3: #5d5d5d;
+  --color-accent: #ff252f;
+  --color-accent-strong: #ff4b54;
+
+  --font-sans: var(--font-custom, "Inter Variable"), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, sans-serif;
+  --font-display: "Syncopate RUS", var(--font-custom, "Inter Variable"), ui-sans-serif, sans-serif;
+  --font-syncopate: "Syncopate RUS", sans-serif;
+}
+
+@utility font-syncopate {
+  font-family: "Syncopate RUS", sans-serif;
+}
+
+/* Glass mode dynamic overrides */
+.theme-glass {
+  --color-line: rgb(255 255 255 / 0.12);
+  --color-surface-1: rgba(10, 10, 10, var(--glass-opacity, 0.4));
+  --color-surface-2: rgba(20, 20, 20, var(--glass-opacity-2, 0.55));
+  --color-surface-3: rgba(29, 29, 29, var(--glass-opacity-3, 0.65));
+}
+
+/* Blur the background scene once. Scrolling cards must not each capture and
+   filter the backdrop, including when the configured radius is zero. */
+.glass-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  filter: none;
+  will-change: transform;
+  transform: translateZ(0);
+  contain: strict;
+}
+
+.glass-scene[data-blur-scene="true"] {
+  filter: var(--glass-filter, none);
+}
+
+.theme-glass [class*="backdrop-blur-"],
+.theme-glass .glass-surface {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.theme-glass .glass-surface {
+  background-color: var(--color-surface-1);
+}
+
+.theme-glass .glass-surface:not(.fixed):not(.absolute) {
+  position: relative;
+}
+
+.theme-glass button.glass-surface:hover {
+  background-color: var(--color-surface-2);
+}
+
+.theme-glass .glass-surface:has(.floating-surface) {
+  z-index: 30;
+}
+
+.floating-surface {
+  background-color: rgb(11 11 11 / 0.98);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+
+.dialog-surface {
+  background-color: #000;
+}
+
+.theme-glass :is(.floating-surface, .dialog-surface) {
+  background-color: var(--color-surface-1);
+  backdrop-filter: var(--glass-filter, none);
+  -webkit-backdrop-filter: var(--glass-filter, none);
+}
+
+/* The scrim must be a sibling paint layer, never a filtered/transparent parent. */
+.dialog-backdrop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  --scrim-color: rgb(0 0 0 / 0.8);
+  background: var(--scrim-color);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.dialog-backdrop {
+  isolation: isolate;
+}
+
+.theme-glass .dialog-backdrop::before {
+  --scrim-color: rgb(0 0 0 / 0.35);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.drawer-backdrop::before {
+  --scrim-color: rgb(0 0 0 / 0.5);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.theme-glass .drawer-backdrop::before {
+  --scrim-color: rgb(0 0 0 / 0.25);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.dialog-backdrop.backdrop-in,
+.dialog-backdrop.backdrop-out {
+  animation: none;
+  will-change: auto;
+}
+
+.dialog-backdrop.backdrop-in::before {
+  animation: backdrop-fade-in var(--anim-duration) var(--anim-easing);
+}
+
+.dialog-backdrop.backdrop-out::before {
+  animation: backdrop-fade-out var(--anim-duration) var(--anim-easing) forwards;
+}
+
+@keyframes wave-flow {
+  0% {
+    transform: scale(1) translate(0%, 0%);
+  }
+  50% {
+    transform: scale(1.05) translate(-1%, 1%);
+  }
+  100% {
+    transform: scale(1) translate(0%, 0%);
+  }
+}
+
+.wave-mesh-anim {
+  animation: wave-flow 12s ease-in-out infinite;
+  will-change: transform;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text-1);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  user-select: none;
+  overscroll-behavior: none;
+}
+
+input,
+textarea,
+code,
+pre,
+kbd,
+.select-text,
+.select-all {
+  user-select: text;
+}
+
+.select-all {
+  user-select: all;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* Scrollbars */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: #262626;
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3a3a3a;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Raised control depth: slightly lighter top edge, like Spotify. */
+@utility raised {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+:root {
+  --font-custom: "Inter Variable";
+  --anim-duration: 240ms;
+  --anim-easing: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-animation="none"] *,
+[data-animation="none"] *::before,
+[data-animation="none"] *::after {
+  animation-duration: 0.001ms !important;
+  transition-duration: 0.001ms !important;
+}
+
+[data-animation="none"] .spinner,
+[data-animation="none"] .animate-spin {
+  animation-duration: 0.8s !important;
+  animation-iteration-count: infinite !important;
+}
+
+.sidebar-layout {
+  /* Commit the new width once instead of laying out every cover on every frame. */
+  contain: layout paint;
+}
+
+/* WebKit backdrop surfaces must keep the same paint context throughout an
+   entrance. Relative offsets move content without transient GPU transforms. */
+@keyframes fade-in { from { top: 6px; } to { top: 0; } }
+.fade-in:not(.fixed):not(.absolute), .cover-enter:not(.fixed):not(.absolute) {
+  position: relative;
+  animation: fade-in var(--anim-duration) var(--anim-easing);
+}
+.fade-in:is(.fixed,.absolute) { animation: none; }
+.zen-in { animation: none; }
+
+@keyframes hover-card-entrance {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.hover-card-entrance {
+  animation: hover-card-entrance 160ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Spinner */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.spinner {
+  animation: spin 0.8s linear infinite;
+}
+
+/* Drawer animations */
+@keyframes drawer-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes drawer-slide-out {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes drawer-slide-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes drawer-slide-out-left {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes backdrop-fade-in { from { background-color: transparent; } to { background-color: var(--scrim-color, rgb(0 0 0 / .8)); } }
+
+@keyframes backdrop-fade-out { from { background-color: var(--scrim-color, rgb(0 0 0 / .8)); } to { background-color: transparent; } }
+
+.drawer-in {
+  transform: translateX(0);
+  will-change: transform;
+  animation: drawer-slide-in var(--anim-duration) var(--anim-easing);
+}
+
+.drawer-out {
+  animation: drawer-slide-out var(--anim-duration) var(--anim-easing) forwards;
+  pointer-events: none;
+}
+
+.drawer-in-left {
+  transform: translateX(0);
+  will-change: transform;
+  animation: drawer-slide-in-left var(--anim-duration) var(--anim-easing);
+}
+
+.drawer-out-left {
+  animation: drawer-slide-out-left var(--anim-duration) var(--anim-easing) forwards;
+  pointer-events: none;
+}
+
+.backdrop-in {
+  animation: backdrop-fade-in var(--anim-duration) var(--anim-easing);
+}
+
+.backdrop-out {
+  animation: backdrop-fade-out var(--anim-duration) var(--anim-easing) forwards;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) { .fade-in, .cover-enter { animation: none !important; } }
+
+.home-widget { content-visibility: auto; contain-intrinsic-size: auto 280px; }
+.home-widget-editing { content-visibility: visible; }
+
+/* Match YoxiHub's tighter control geometry while keeping the music artwork and
+   circular transport controls round. */
+[class~="rounded-sm"] { border-radius: 2px !important; }
+[class~="rounded-md"] { border-radius: 4px !important; }
+[class~="rounded-lg"] { border-radius: 6px !important; }
+[class~="rounded-xl"] { border-radius: 8px !important; }
+[class~="rounded-2xl"] { border-radius: 12px !important; }
+[class~="rounded-3xl"] { border-radius: 14px !important; }

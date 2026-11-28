@@ -1,0 +1,24 @@
+[Unit]
+Description=Yoxium community API (independent of YoxiHub)
+After=network.target yoxihub.service
+
+[Service]
+Type=simple
+DynamicUser=yes
+WorkingDirectory=/opt/yoxium-community
+ExecStart=/usr/bin/python3 /opt/yoxium-community/server.py
+StateDirectory=yoxium-community
+Environment=YOXIUM_DB=/var/lib/yoxium-community/community.sqlite3
+Environment=YOXIUM_SESSION_URL=http://127.0.0.1:3001/api/yoxium/session
+Environment=YOXIUM_PORT=3417
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
