@@ -5938,7 +5938,7 @@ dependencies = [
 
 [[package]]
 name = "yoxium"
-version = "0.6.14"
+version = "0.6.15"
 dependencies = [
  "base64 0.22.1",
  "blowfish",
