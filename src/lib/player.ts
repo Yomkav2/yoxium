@@ -15,6 +15,7 @@ export interface WaveSession {
   batchId: string;
   fetching: boolean;
   seeds?: string[];
+  trackKeys?: string[];
 }
 
 interface PlayerState {
@@ -923,6 +924,7 @@ export const usePlayer = create<PlayerState>((set, get) => ({
           batchId: batch.batchId,
           fetching: false,
           seeds,
+          trackKeys: initialTracks.map((track) => `${track.provider}:${track.id}`),
         },
       });
       void sendWaveFeedback(batch.sessionId, batch.batchId, {
@@ -1377,7 +1379,7 @@ async function fetchMoreWaveTracks() {
       usePlayer.setState({
         queue: [...latest.queue, ...toAppend],
         order: newOrder,
-        wave: { ...latest.wave, batchId: lastBatchId, fetching: false },
+        wave: { ...latest.wave, batchId: lastBatchId, fetching: false, trackKeys: [...(latest.wave.trackKeys ?? []), ...toAppend.map((track) => `${track.provider}:${track.id}`)] },
       });
     } else {
       usePlayer.setState({

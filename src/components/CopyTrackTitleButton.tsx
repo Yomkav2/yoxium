@@ -13,7 +13,7 @@ export function CopyTrackTitleButton({ track, className = "", alwaysVisible = fa
     event.stopPropagation();
     try {
       if (inTauri) await ipc("copy_track_title", { track });
-      else await navigator.clipboard.writeText(track.title);
+      else await navigator.clipboard.writeText(`${track.title} — ${track.artist}`);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1000);
       toast(t("menu.titleCopied"));

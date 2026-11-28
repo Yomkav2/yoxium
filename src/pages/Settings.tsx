@@ -3,7 +3,7 @@ import { WaveStationSettings } from "../components/WaveStationSettings";
 import { useHomeEditor } from "../lib/homeWidgets";
 import { useNavigate } from "react-router";
 import { useStations } from "../lib/stations";
-import { ArrowLeftRight, Bug, Check, CloudRain, Copy, ExternalLink, AudioWaveform, FolderDown, FolderOpen, Globe, Heart, Image as ImageIcon, Info, Keyboard, KeyRound, Leaf, Loader2, Palette, RefreshCw, RotateCcw, Snowflake, Sparkles, Trash2, Upload, X } from "lucide-react";
+import { ArrowLeftRight, Bug, Check, CloudRain, Copy, ExternalLink, AudioWaveform, FolderDown, FolderOpen, Globe, Image as ImageIcon, Info, Keyboard, KeyRound, Leaf, Loader2, Palette, RefreshCw, RotateCcw, Snowflake, Sparkles, Trash2, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -16,6 +16,7 @@ import { useDeezer, useLibrary, useSoundCloud, useSpotify, useVk, useYandex, use
 import { useLikes } from "../lib/likes";
 import { useToast } from "../lib/albums";
 import { useYoxiumAuth } from "../lib/yoxiumAuth";
+import { ProviderBadge } from "../components/ProviderBadge";
 import { useEqualizerModal } from "../lib/equalizerModal";
 import { useFontModal } from "../lib/fontModal";
 import { useShortcutsDialog } from "../lib/shortcutsDialog";
@@ -33,11 +34,8 @@ import {
   getWavePalette,
 } from "../lib/theme";
 import rpcIcon from "../assets/rpc_icon.jpg";
-import fluffyGitIcon from "../assets/fluffygit.png";
-import yandexLogo from "../assets/yandex-music.webp";
+import yandexLogo from "../assets/yandex-music.png";
 import scLogo from "../assets/soundcloud-logo-icon.webp";
-import glmLogo from "../assets/glm-logo.webp";
-import geminiLogo from "../assets/gemini-logo.webp";
 
 export const YANDEX_AUTHORIZE_URL =
   "https://oauth.yandex.ru/authorize?response_type=token&client_id=23cabbbdc6cd418abb4b39c32c41195d";
@@ -632,11 +630,7 @@ function SpotifyCard() {
               className="h-10 w-10 shrink-0 rounded-lg object-cover"
             />
           ) : (
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#1db954] text-black">
-              <svg viewBox="0 0 24 24" fill="currentColor" className="h-6 w-6">
-                <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.495 17.297c-.216.353-.674.466-1.027.25-2.815-1.72-6.358-2.109-10.533-1.155-.403.092-.803-.16-.895-.563-.092-.403.16-.803.563-.895 4.571-1.045 8.492-.596 11.642 1.336.353.216.466.674.25 1.027zm1.464-3.256c-.272.442-.85.582-1.292.31-3.222-1.98-8.134-2.553-11.944-1.396-.498.151-1.027-.134-1.178-.632-.151-.498.134-1.027.632-1.178 4.356-1.322 9.774-.682 13.472 1.594.442.272.582.85.31 1.292zm.126-3.41c-3.864-2.294-10.24-2.506-13.93-1.385-.593.18-1.222-.16-1.402-.753-.18-.593.16-1.222.753-1.402 4.238-1.286 11.284-1.038 15.728 1.599.533.316.708 1.011.392 1.544-.316.533-1.011.708-1.541.397z" />
-              </svg>
-            </div>
+            <ProviderBadge provider="spotify" className="h-10 w-10"/>
           )}
           <div className="min-w-0">
             <p className="text-sm font-semibold text-text-1">Spotify</p>
@@ -787,11 +781,7 @@ function DeezerCard() {
               className="h-10 w-10 shrink-0 rounded-lg object-cover"
             />
           ) : (
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#a238ff] text-white">
-              <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5">
-                <path d="M0 16.48h3.91V21H0v-4.52zm5.03 0h3.91V21H5.03v-4.52zm5.03 0h3.91V21h-3.91v-4.52zm5.03-5.26h3.91V21H15.1v-9.78zm5.03-5.26h3.91V21h-3.91V5.96zM10.06 11.22h3.91v4.22h-3.91v-4.22zm-5.03 0h3.91v4.22H5.03v-4.22zM15.1 5.96h3.91v4.22H15.1V5.96z" />
-              </svg>
-            </div>
+            <ProviderBadge provider="deezer" className="h-10 w-10"/>
           )}
           <div className="min-w-0">
             <p className="text-sm font-semibold text-text-1">Deezer</p>
@@ -949,11 +939,7 @@ function VkCard() {
               className="h-10 w-10 shrink-0 rounded-lg object-cover"
             />
           ) : (
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#0077ff] text-white">
-              <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5">
-                <path d="M13.162 18.994c.609 0 .858-.406.851-.915-.072-1.785.748-2.531 1.637-2.531.815 0 1.258.463 1.834 1.139.773.914 1.488 2.062 2.766 2.253.251.037.49.054.721.054h2.155c.783 0 1.259-.441 1.051-1.229-.395-1.503-2.185-3.344-3.056-4.225-.436-.441-.497-.665-.018-1.325.074-.102 1.542-2.156 1.83-3.484.148-.686-.145-1.127-.887-1.127h-2.222c-.595 0-.853.303-1.011.666-.271.624-1.554 3.336-2.19 4.103-.314.378-.49.529-.728.529-.187 0-.361-.137-.361-.645V8.125c0-.662-.187-.961-.715-.961H11.23c-.416 0-.666.309-.666.602 0 .626.936.771 1.032 2.534v3.136c0 .686-.124.811-.397.811-.728 0-2.5-2.651-3.551-5.69-.247-.714-.495-.992-1.164-.992H4.278c-.704 0-.845.331-.845.693 0 .649.832 3.864 3.872 8.121 2.025 2.842 4.872 4.385 7.457 4.385z" />
-              </svg>
-            </div>
+            <ProviderBadge provider="vk" className="h-10 w-10"/>
           )}
           <div className="min-w-0">
             <p className="text-sm font-semibold text-text-1">VK Музыка</p>
@@ -1101,11 +1087,7 @@ function YouTubeMusicCard() {
     <Card className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#ff0000] text-white">
-            <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5">
-              <path d="M12 0C5.376 0 0 5.376 0 12s5.376 12 12 12 12-5.376 12-12S18.624 0 12 0zm0 19.104c-3.924 0-7.104-3.18-7.104-7.104S8.076 4.896 12 4.896s7.104 3.18 7.104 7.104-3.18 7.104-7.104 7.104zm-2.4-10.656v7.104l6-3.552-6-3.552z" />
-            </svg>
-          </div>
+          <ProviderBadge provider="ytmusic" className="h-10 w-10"/>
           <div className="min-w-0">
             <p className="text-sm font-semibold text-text-1">YouTube Music</p>
             <p className="mt-0.5 text-[13px] text-text-2">
@@ -2825,29 +2807,6 @@ export function Settings() {
                 <ExternalLink size={15} className="shrink-0 text-text-3" />
               </button>
 
-              {/* Source code (FluffyGit) */}
-              <div className="flex items-center justify-between gap-3 border-t border-white/5 pt-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <img
-                    src={fluffyGitIcon}
-                    alt="FluffyGit"
-                    draggable={false}
-                    className="h-4 w-4 shrink-0 object-contain"
-                  />
-                  <p className="text-[13px] text-text-2 truncate">
-                    {t("about.sourceCode", "Source Code (FluffyGit)")}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void openUrl("http://83.143.112.6:3000/TinyTosha/Yoxium/").catch(() => {})}
-                  className="flex items-center gap-1.5 h-8 px-3 rounded-lg bg-surface-2 text-text-2 hover:bg-surface-3 hover:text-text-1 text-xs font-semibold raised transition-colors border border-white/10 cursor-pointer shrink-0"
-                >
-                  <ExternalLink size={13} />
-                  <span>{t("about.openRepo", "Open")}</span>
-                </button>
-              </div>
-
               {/* Bug tracker / Issues */}
               <div className="flex items-center justify-between gap-3 border-t border-white/5 pt-3">
                 <div className="flex items-center gap-3 min-w-0">
@@ -2875,6 +2834,19 @@ export function Settings() {
             <Card className="flex flex-col gap-3">
               <div className="flex items-center gap-3">
                 <img
+                  src="http://83.143.112.6:3000/avatars/e03eebfc71406b96e1e63c1a71b93fb8f48b604af7e7888fc205b96bd69f8a68?size=512"
+                  alt="Yomka"
+                  draggable={false}
+                  className="h-10 w-10 rounded-full object-cover ring-2 ring-white/15"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-text-1">Yomka</p>
+                  <p className="text-[12px] text-text-2">{t("about.yomkaRole")}</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3 border-t border-white/5 pt-3">
+                <img
                   src="https://avatars.githubusercontent.com/u/259899852?v=4"
                   alt="TinyTosha"
                   draggable={false}
@@ -2885,75 +2857,11 @@ export function Settings() {
                   <p className="text-[12px] text-text-2">{t("about.toshaRole")}</p>
                 </div>
               </div>
-
-              <div className="flex items-center gap-3 border-t border-white/5 pt-3">
-                <img
-                  src="http://83.143.112.6:3000/avatars/e03eebfc71406b96e1e63c1a71b93fb8f48b604af7e7888fc205b96bd69f8a68?size=512"
-                  alt="ItsYomka"
-                  draggable={false}
-                  className="h-10 w-10 rounded-full object-cover ring-2 ring-white/15"
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-text-1">ItsYomka</p>
-                  <p className="text-[12px] text-text-2">{t("about.yomkaRole")}</p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3 border-t border-white/5 pt-3">
-                <img
-                  src="http://83.143.112.6:3000/FluffyGit/shit/raw/branch/main/shiii/photo_2026-10-05_20-40-09.jpg"
-                  alt="Xira"
-                  draggable={false}
-                  className="h-10 w-10 rounded-full object-cover ring-2 ring-white/15"
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-text-1">Xira</p>
-                  <p className="text-[12px] text-text-2">{t("about.xiraRole")}</p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3 border-t border-white/5 pt-3">
-                <div className="flex -space-x-2.5">
-                  <img
-                    src={glmLogo}
-                    alt="GLM-5.3-Flash"
-                    draggable={false}
-                    className="h-10 w-10 rounded-full object-cover ring-2 ring-surface-1"
-                  />
-                  <img
-                    src={geminiLogo}
-                    alt="Gemini-3.8-high"
-                    draggable={false}
-                    className="h-10 w-10 rounded-full object-cover ring-2 ring-surface-1"
-                  />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-1.5 text-sm font-semibold text-text-1">
-                    GLM-5.3-Flash
-                    <Heart size={12} className="text-accent" fill="currentColor" strokeWidth={0} />
-                    Gemini-3.8-high
-                  </p>
-                  <p className="text-[12px] text-text-2">{t("about.aiThanks")}</p>
-                </div>
-              </div>
-            </Card>
-          </SubSection>
-          <SubSection title={t("settings.subContributors", "Contributors")}>
-            <Card className="flex items-center justify-between gap-3">
-              <p className="text-[13px] text-text-2">{t("about.noContributors")}</p>
-              <button
-                type="button"
-                onClick={() => void openUrl("http://83.143.112.6:3000/TinyTosha/Yoxium/").catch(() => {})}
-                className="flex items-center gap-1.5 h-8 px-3 rounded-lg bg-surface-2 text-text-2 hover:bg-surface-3 hover:text-text-1 text-xs font-semibold raised transition-colors border border-white/10 cursor-pointer shrink-0"
-              >
-                <img src={fluffyGitIcon} alt="" draggable={false} className="h-4 w-4 object-contain" />
-                <span>FluffyGit</span>
-                <ExternalLink size={13} />
-              </button>
             </Card>
           </SubSection>
           <SubSection title={t("settings.subTesters", "Testers")}>
             <Card className="flex flex-col gap-3">
+              <div className="flex items-center gap-3"><img src="http://83.143.112.6:3000/FluffyGit/shit/raw/branch/main/shiii/photo_2026-10-05_20-40-09.jpg" alt="Xira" draggable={false} className="h-10 w-10 rounded-full object-cover ring-2 ring-white/15"/><div className="min-w-0 flex-1"><p className="text-sm font-semibold text-text-1">Xira</p><p className="text-[12px] text-text-2">{t("about.testerRole", "Tester")}</p></div></div>
               <div className="flex items-center gap-3">
                 <img
                   src="https://i.ibb.co/JwVWTCmr/photo-2026-07-12-03-16-22.jpg"

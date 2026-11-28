@@ -249,7 +249,7 @@ button {
 /* WebKit backdrop surfaces must keep the same paint context throughout an
    entrance. Relative offsets move content without transient GPU transforms. */
 @keyframes fade-in { from { top: 6px; } to { top: 0; } }
-@keyframes intro-heart { 0% { opacity: 0; transform: scale(.35); } 55% { opacity: 1; transform: scale(1.2); } 75% { transform: scale(.95); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes intro-heart { 0% { opacity: 0; transform: scale(.45) rotate(-14deg); filter: drop-shadow(0 0 0 transparent); } 55% { opacity: 1; transform: scale(1.12) rotate(3deg); filter: drop-shadow(0 0 28px color-mix(in srgb, var(--color-accent) 45%, transparent)); } 78% { transform: scale(.96) rotate(0); } 100% { opacity: 1; transform: scale(1); filter: drop-shadow(0 0 14px color-mix(in srgb, var(--color-accent) 25%, transparent)); } }
 @keyframes intro-rise { from { opacity: 0; transform: translateY(12px); letter-spacing: .12em; } to { opacity: 1; transform: translateY(0); } }
 .fade-in:not(.fixed):not(.absolute), .cover-enter:not(.fixed):not(.absolute) {
   position: relative;

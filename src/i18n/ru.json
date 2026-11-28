@@ -132,6 +132,8 @@
     "sortTitle": "Название",
     "sortArtist": "Артист",
     "sortDuration": "Длительность",
+    "sortReleaseDate": "По дате",
+    "sortAdded": "По дате добавления",
     "downloadZip": "Скачать (.zip)",
     "downloading": "Скачивание…"
   },
@@ -539,9 +541,9 @@
   "about": {
     "cherryRole": "Очень много багов зарепорчено",
     "noContributors": "Пока нет контрибьюторов. Стань контрибьютором!",
-    "toshaRole": "Весь код",
-    "yomkaRole": "Идеи и ассеты",
-    "xiraRole": "Тестер, много идей и багов, также спасибо за номер",
+    "toshaRole": "Второй разработчик · большая часть проекта",
+    "yomkaRole": "Главный и текущий разработчик",
+    "testerRole": "Тестер",
     "aiThanks": "очень сильно помогли",
     "sourceCode": "Исходный код (FluffyGit)",
     "reportBug": "Сообщить об ошибке (Issues)",

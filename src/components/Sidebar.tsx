@@ -214,6 +214,7 @@ function SettingsSidebar() {
   if (isHorizontal) {
     return (
       <aside
+        onWheel={(event) => { const el = event.currentTarget; if (Math.abs(event.deltaY) > Math.abs(event.deltaX) && el.scrollWidth > el.clientWidth) { el.scrollLeft += event.deltaY; event.preventDefault(); } }}
         className={cn(
           "flex shrink-0 flex-row items-center gap-1.5 h-12 w-full px-3 py-1 glass-surface bg-surface-1/70 backdrop-blur-xl border-line overflow-x-auto overflow-y-hidden select-none z-10",
           sidebarPosition === "top" ? "border-b" : "border-t",
@@ -359,18 +360,15 @@ function MainSidebar() {
   const pinVisibility = useConfig((s) => s.config.pinVisibility);
   const sidebarCollapsed = useConfig((s) => s.config.sidebarCollapsed === true);
   const pinsCollapsible = useConfig((s) => s.config.pinsCollapsible === true);
-  const pinsCollapsed = useConfig((s) => s.config.pinsCollapsed === true);
-  const tracksCollapsed = useConfig((s) => s.config.pinnedTracksCollapsed ?? pinsCollapsed);
-  const playlistsCollapsed = useConfig((s) => s.config.pinnedPlaylistsCollapsed ?? pinsCollapsed);
-  const tracksHidden = pinsCollapsible && tracksCollapsed && !sidebarCollapsed;
-  const playlistsHidden = pinsCollapsible && playlistsCollapsed && !sidebarCollapsed;
+  const tracksCollapsed = useConfig((s) => s.config.pinnedTracksCollapsed ?? true);
+  const playlistsCollapsed = useConfig((s) => s.config.pinnedPlaylistsCollapsed ?? true);
+  const tracksHidden = tracksCollapsed && !sidebarCollapsed;
+  const playlistsHidden = playlistsCollapsed && !sidebarCollapsed;
   const pinHeading = (label: string, kind: "tracks" | "playlists") => {
     const collapsed = kind === "tracks" ? tracksCollapsed : playlistsCollapsed;
-    return pinsCollapsible ? (
-    <button type="button" aria-expanded={!collapsed} onClick={() => useConfig.getState().update(kind === "tracks" ? { pinnedTracksCollapsed: !collapsed } : { pinnedPlaylistsCollapsed: !collapsed })} className="flex w-full items-center justify-between px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-text-3 hover:text-text-1">
+    return <button type="button" aria-expanded={!collapsed} onClick={() => useConfig.getState().update(kind === "tracks" ? { pinnedTracksCollapsed: !collapsed } : { pinnedPlaylistsCollapsed: !collapsed })} className="flex w-full items-center justify-between px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-text-3 hover:text-text-1">
       {label}<ChevronDown size={13} className={cn("transition-transform", !collapsed && "rotate-180")} />
     </button>
-  ) : <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-text-3">{label}</div>;
   };
   const collapsedServices = useConfig((s) => s.config.pinnedServiceCollapsed);
   const pinGroupByService = useConfig((s) => s.config.pinGroupByService === true);
@@ -535,6 +533,7 @@ function MainSidebar() {
   if (isHorizontal) {
     return (
       <aside
+        onWheel={(event) => { const el = event.currentTarget; if (Math.abs(event.deltaY) > Math.abs(event.deltaX) && el.scrollWidth > el.clientWidth) { el.scrollLeft += event.deltaY; event.preventDefault(); } }}
         className={cn(
           "flex shrink-0 flex-row items-center gap-1.5 h-12 w-full px-3 py-1 glass-surface bg-surface-1/70 backdrop-blur-xl border-line select-none overflow-x-auto overflow-y-hidden z-10",
           sidebarPosition === "top" ? "border-b" : "border-t",

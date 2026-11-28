@@ -30,7 +30,6 @@ import { GlassScene } from "./GlassScene";
 import { HoverVolumeSlider } from "./HoverVolumeSlider";
 import { IconButton } from "./IconButton";
 import { Lyrics } from "./Lyrics";
-import { ProviderBadge } from "./ProviderBadge";
 import { RainBackdrop } from "./RainBackdrop";
 import { PlaybackSeekBar } from "./PlaybackSeekBar";
 import { useShallow } from "zustand/react/shallow";
@@ -49,7 +48,7 @@ export function ZenMode() {
   const ownBackground = useConfig(c => c.config.zenCustomBackground);
   const appBackground = useConfig(c => c.config.customBackground);
   const customBg = backgroundMode === "custom" ? ownBackground : appBackground;
-  const lyricsPosition = useConfig(c => c.config.zenLyricsPosition ?? "left");
+  const lyricsPosition = useConfig(c => c.config.zenLyricsPosition === "right" ? "right" : "left");
   const progressive = useConfig(c => c.config.zenProgressiveLyrics === true);
   const transitionMs = useConfig(c => c.config.animationPreset === "none" ? 0 : c.config.animationPreset === "fast" ? 130 : 200);
   const [mounted, setMounted] = useState(s.zen);
@@ -78,10 +77,11 @@ export function ZenMode() {
   const pinButton = <IconButton aria-label={pinned ? t("menu.unpin") : t("menu.pin")} title={pinned ? t("menu.unpin") : t("menu.pin")} active={pinned} onClick={() => void togglePin(track)}><Pin size={18} /></IconButton>;
 
   const controls = (
-    <div className="flex flex-wrap items-center justify-center gap-2.5">
-      {pinButton}
-      {track.provider === "yandex" && <DislikeMenuButton track={track} className="h-10 px-2" iconSize={17}/>}
-      <button
+    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+      <div className="flex items-center justify-start gap-1">
+        {pinButton}
+        {track.provider === "yandex" && <DislikeMenuButton track={track} className="h-10 px-2" iconSize={17}/>}
+        <button
         type="button"
         aria-label={liked ? t("menu.unlike") : t("menu.like")}
         title={liked ? t("menu.unlike") : t("menu.like")}
@@ -97,10 +97,10 @@ export function ZenMode() {
             liked ? "text-accent fill-accent" : "text-text-3 hover:text-text-1",
           )}
         />
-      </button>
-      <IconButton aria-label={t("player.shuffle")} active={s.shuffle} onClick={s.toggleShuffle}>
-        <Shuffle size={17} />
-      </IconButton>
+        </button>
+        <IconButton aria-label={t("player.shuffle")} active={s.shuffle} onClick={s.toggleShuffle}><Shuffle size={17} /></IconButton>
+      </div>
+      <div className="flex items-center justify-center gap-1">
       <IconButton aria-label={t("player.previous")} onClick={s.prev}>
         <SkipBack size={17} fill="currentColor" strokeWidth={0} />
       </IconButton>
@@ -118,6 +118,8 @@ export function ZenMode() {
       <IconButton aria-label={t("player.next")} onClick={s.next}>
         <SkipForward size={17} fill="currentColor" strokeWidth={0} />
       </IconButton>
+      </div>
+      <div className="flex items-center justify-end gap-1">
       <IconButton
         aria-label={s.loop === "one" ? t("player.loopOne") : t("player.loop")}
         active={s.loop !== "off"}
@@ -131,6 +133,7 @@ export function ZenMode() {
         onVolume={s.setVolume}
         onToggleMute={s.toggleMute}
       />
+      </div>
     </div>
   );
 
@@ -142,7 +145,7 @@ export function ZenMode() {
         onClick={() => track.cover && useCoverModal.getState().show(track)}
         title={t("menu.viewCover", "View cover")}
         className="group relative aspect-square shrink-0 cursor-pointer outline-none transition-transform hover:scale-[1.02]"
-        style={{width: lyricsPosition === "top" || lyricsPosition === "bottom" ? "min(16vh, 160px)" : "min(30vw, 280px, 38vh)"}}
+        style={{width: "min(38vw, 420px, 52vh)"}}
       >
         <Cover src={track.cover} rounded="rounded-xl" track={track} className="aspect-square w-full shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9)]" />
         {track.cover && (
@@ -154,7 +157,6 @@ export function ZenMode() {
       <div className="mt-6 flex max-w-md items-center gap-1"><h1 className="truncate text-2xl font-bold leading-tight text-text-1">{track.title}</h1><CopyTrackTitleButton track={track} alwaysVisible/></div>
       <p className="mt-1.5 flex items-center gap-2 text-[15px] text-text-2">
         <ArtistLinks track={track} onNavigate={() => s.setZen(false)} className="hover:text-text-1" />
-        <ProviderBadge provider={track.provider} />
       </p>
     </div>
   );
@@ -229,11 +231,8 @@ export function ZenMode() {
               <ChevronDown size={22} />
             </button>
             <div className="text-center">
-              <span className="text-[10px] font-bold uppercase tracking-[0.25em] text-text-3 font-syncopate">
-                YOXIUM
-              </span>
               <p className="text-[11px] font-medium text-text-2">
-                {mobileTab === "lyrics" ? t("zen.lyrics") : t("player.nowPlaying")}
+                {t("player.nowPlaying")}
               </p>
             </div>
             <button
@@ -262,11 +261,11 @@ export function ZenMode() {
                 role="button"
                 tabIndex={0}
                 onClick={() => track.cover && useCoverModal.getState().show(track)}
-                className="relative aspect-square w-[68vw] max-w-[280px] cursor-pointer outline-none transition-transform active:scale-95"
+                className="relative aspect-square w-[78vw] max-w-[380px] cursor-pointer outline-none transition-transform active:scale-95"
               >
                 <Cover
                   src={track.cover}
-                  size={280}
+                  size={380}
                   rounded="rounded-2xl"
                   track={track}
                   className="h-full w-full object-cover shadow-[0_20px_50px_rgba(0,0,0,0.85)] border border-white/10"
@@ -274,10 +273,9 @@ export function ZenMode() {
               </div>
 
               <div className="mt-6 w-full max-w-sm px-2 text-center">
-                <h1 className="truncate text-xl font-bold text-text-1">{track.title}</h1>
+                <div className="flex min-w-0 items-center justify-center gap-1"><h1 className="truncate text-xl font-bold text-text-1">{track.title}</h1><CopyTrackTitleButton track={track} alwaysVisible/></div>
                 <p className="mt-1 flex items-center justify-center gap-2 truncate text-sm text-text-2">
                   <ArtistLinks track={track} onNavigate={() => s.setZen(false)} className="hover:text-text-1" />
-                  <ProviderBadge provider={track.provider} />
                 </p>
               </div>
             </div>
@@ -287,10 +285,9 @@ export function ZenMode() {
           <div className="mt-auto w-full max-w-sm mx-auto flex flex-col gap-4">
             <PlaybackSeekBar />
 
-            <div className="flex items-center justify-between px-2">
-              <IconButton aria-label={t("player.shuffle")} active={s.shuffle} onClick={s.toggleShuffle}>
-                <Shuffle size={18} />
-              </IconButton>
+            <div className="grid grid-cols-[1fr_auto_1fr] items-center px-2">
+              <div className="flex justify-start"><IconButton aria-label={t("player.shuffle")} active={s.shuffle} onClick={s.toggleShuffle}><Shuffle size={18} /></IconButton></div>
+              <div className="flex items-center justify-center gap-2">
               <IconButton aria-label={t("player.previous")} onClick={s.prev}>
                 <SkipBack size={22} fill="currentColor" strokeWidth={0} />
               </IconButton>
@@ -309,6 +306,8 @@ export function ZenMode() {
               <IconButton aria-label={t("player.next")} onClick={s.next}>
                 <SkipForward size={17} fill="currentColor" strokeWidth={0} />
               </IconButton>
+              </div>
+              <div className="flex justify-end">
               <IconButton
                 aria-label={s.loop === "one" ? t("player.loopOne") : t("player.loop")}
                 active={s.loop !== "off"}
@@ -316,6 +315,7 @@ export function ZenMode() {
               >
                 {s.loop === "one" ? <Repeat1 size={19} /> : <Repeat size={18} />}
               </IconButton>
+              </div>
             </div>
 
             <div className="flex items-center justify-between px-6 pt-1 text-text-3">
@@ -339,10 +339,7 @@ export function ZenMode() {
         </div>
       ) : (
         <>
-          <div className="relative z-10 flex items-center justify-between px-5 pt-4">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-text-3">
-              Yoxium — Zen
-            </span>
+          <div className="relative z-10 flex items-center justify-end px-5 pt-4">
             <IconButton
               aria-label={t("zen.exit")}
               title={t("zen.exit")}
@@ -356,7 +353,7 @@ export function ZenMode() {
           {zenLayout === "lyrics" ? (
             <div className="relative z-10 flex min-h-0 flex-1 flex-col px-6 pb-8">
               <div className="mb-4 text-center">
-                <p className="truncate text-lg font-semibold text-text-1">{track.title}</p><CopyTrackTitleButton track={track} alwaysVisible/>
+                <div className="flex min-w-0 items-center justify-center gap-1"><p className="truncate text-lg font-semibold text-text-1">{track.title}</p><CopyTrackTitleButton track={track} alwaysVisible/></div>
                 <p className="truncate text-sm text-text-2">
                   <ArtistLinks track={track} onNavigate={() => s.setZen(false)} className="hover:text-text-1" />
                 </p>
@@ -368,18 +365,15 @@ export function ZenMode() {
               </div>
             </div>
           ) : (
-            <div className={cn("relative z-10 grid min-h-0 flex-1 gap-6 px-10 pb-8 pt-2", lyricsPosition === "top" || lyricsPosition === "bottom" ? "grid-cols-1 grid-rows-2" : "grid-cols-2")}>
+            <div className="relative z-10 grid min-h-0 flex-1 grid-cols-2 gap-6 px-10 pb-8 pt-2">
 
               {/* Lyrics side */}
-              <div style={{order: lyricsPosition === "right" || lyricsPosition === "bottom" ? 2 : 0}} className="flex min-h-0 flex-col">
-                <h2 className="pb-3 text-[11px] font-semibold uppercase tracking-wider text-text-3">
-                  {t("zen.lyrics")}
-                </h2>
+              <div style={{order: lyricsPosition === "right" ? 2 : 0}} className="flex min-h-0 flex-col">
                 <Lyrics progressive={progressive} track={track} className="min-h-0 flex-1" />
               </div>
 
               {/* Track side */}
-              <div className={cn("flex min-h-0 items-center justify-center gap-6", lyricsPosition === "top" || lyricsPosition === "bottom" ? "flex-row [&>div:first-child]:max-w-[30%]" : "flex-col")}>
+              <div className="flex min-h-0 flex-col items-center justify-center gap-6">
                 {trackInfo}
                 <div className="w-full max-w-md">
                   <PlaybackSeekBar />
@@ -391,7 +385,7 @@ export function ZenMode() {
                       {t("zen.upNext")}
                     </h2>
                     <div className="min-h-0 overflow-y-auto">
-                      <TrackList
+                        <TrackList compact
                         tracks={s.order.map((i) => s.queue[i]).filter(Boolean)}
                         onPlay={(orderIdx) => s.playQueueIndex(orderIdx)}
                       />

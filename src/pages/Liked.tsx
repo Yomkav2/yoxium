@@ -56,7 +56,8 @@ export function Liked() {
   const [error, setError] = useState("common.error");
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState<ProviderFilter>(initialFilter);
-  const [sortField, setSortField] = useState<"default" | "name" | "artist" | "duration">("default");
+  const [sortField, setSortField] = useState<"default" | "name" | "artist" | "duration" | "date" | "added">("default");
+  const [searchField, setSearchField] = useState<"title" | "artist">("title");
   const [sortAsc, setSortAsc] = useState(true);
   const [downloading, setDownloading] = useState(false);
   const [sharing, setSharing] = useState(false);
@@ -180,9 +181,7 @@ export function Liked() {
       // 3. Search query filter
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
-        const matchesTitle = t.title.toLowerCase().includes(q);
-        const matchesArtist = t.artist.toLowerCase().includes(q);
-        return matchesTitle || matchesArtist;
+        return (searchField === "title" ? t.title : t.artist).toLowerCase().includes(q);
       }
 
       return true;
@@ -194,12 +193,14 @@ export function Liked() {
         if (sortField === "name") diff = a.title.localeCompare(b.title);
         else if (sortField === "artist") diff = a.artist.localeCompare(b.artist);
         else if (sortField === "duration") diff = a.durationMs - b.durationMs;
+        else if (sortField === "date") diff = (Date.parse(a.releaseDate ?? "") || 0) - (Date.parse(b.releaseDate ?? "") || 0);
+        else if (sortField === "added") diff = allTracks.indexOf(a) - allTracks.indexOf(b);
         return sortAsc ? diff : -diff;
       });
     }
 
     return filtered;
-  }, [allTracks, yandexSet, scSet, scAuthed, spSet, spAuthed, dzSet, dzAuthed, vkSet, vkAuthed, ytmSet, ytmAuthed, localSet, activeFilter, searchQuery, sortField, sortAsc]);
+  }, [allTracks, yandexSet, scSet, scAuthed, spSet, spAuthed, dzSet, dzAuthed, vkSet, vkAuthed, ytmSet, ytmAuthed, localSet, activeFilter, searchQuery, searchField, sortField, sortAsc]);
 
   const sections: { key: string; label: string; tracks: Track[] }[] = useMemo(() => [
     {
@@ -253,9 +254,6 @@ export function Liked() {
           <Heart size={44} className="text-accent sm:w-[52px] sm:h-[52px]" fill="currentColor" strokeWidth={0} />
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-2 sm:gap-3 pb-1">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-text-2">
-            {t("nav.liked")}
-          </span>
           <h1 className="font-syncopate uppercase text-2xl md:text-3xl font-extrabold tracking-wider text-text-1">
             {t("liked.title")}
           </h1>
@@ -295,7 +293,6 @@ export function Liked() {
           <div className="flex flex-wrap items-center gap-2">
             {(
               [
-                ["all", t("common.all") || "All"],
                 ["yandex", t("search.yandex")],
                 ["soundcloud", t("search.soundcloud")],
                 ["spotify", "Spotify"],
@@ -311,7 +308,7 @@ export function Liked() {
                 title={label}
                 aria-label={label}
                 aria-pressed={activeFilter === f}
-                onClick={() => setActiveFilter(f)}
+                onClick={() => { setActiveFilter(f); void useLikes.getState().load(); if (f === activeFilter) void load(); }}
                 className={cn(
                   "grid h-8 w-8 shrink-0 place-items-center transition-colors",
                   activeFilter === f
@@ -319,13 +316,17 @@ export function Liked() {
                     : "text-text-3 hover:text-text-1",
                 )}
               >
-                {f === "all" ? <span className="text-[10px] font-bold uppercase">All</span> : <ProviderBadge provider={f} className={f === "yandex" ? "h-6 w-6" : "h-5 w-5"} />}
+                <ProviderBadge provider={f} className={f === "yandex" ? "h-6 w-6" : "h-5 w-5"} />
               </button>
             ))}
           </div>
 
           {/* Real-time search bar */}
-          <div className="relative flex items-center w-full sm:w-auto sm:min-w-[220px] sm:max-w-xs">
+          <div className="flex w-full items-center gap-2 sm:w-auto">
+          <div className="flex shrink-0 items-center gap-2 text-[11px]">
+            {(["title", "artist"] as const).map((field) => <button key={field} type="button" aria-pressed={searchField === field} onClick={() => setSearchField(field)} className={cn("whitespace-nowrap transition-colors", searchField === field ? "text-accent" : "text-text-3 hover:text-text-1")}>{t(field === "title" ? "search.byTitle" : "search.byArtist", field === "title" ? "Title" : "Artist")}</button>)}
+          </div>
+          <div className="relative flex min-w-0 flex-1 items-center sm:w-auto sm:min-w-[220px] sm:max-w-xs">
             <SearchIcon size={14} className="absolute left-3 text-text-3 pointer-events-none" />
             <input
               type="text"
@@ -343,6 +344,7 @@ export function Liked() {
               </button>
             )}
           </div>
+          </div>
         </div>
 
         {/* Sort controls */}
@@ -358,6 +360,8 @@ export function Liked() {
                 ["name", t("playlist.sortTitle", "Title")],
                 ["artist", t("playlist.sortArtist", "Artist")],
                 ["duration", t("playlist.sortDuration", "Duration")],
+                ["date", t("playlist.sortReleaseDate", "Release date")],
+                ["added", t("playlist.sortAdded", "Date added")],
               ] as const
             ).map(([field, label]) => {
               const active = sortField === field;

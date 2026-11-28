@@ -11,7 +11,7 @@ const YANDEX_OAUTH_BASE: &str = "https://oauth.yandex.ru";
 #[tauri::command]
 pub fn copy_track_title(app: AppHandle, track: Track) -> Result<(), String> {
     use tauri_plugin_clipboard_manager::ClipboardExt;
-    app.clipboard().write_text(track.title).map_err(|e| e.to_string())
+    app.clipboard().write_text(format!("{} — {}", track.title, track.artist)).map_err(|e| e.to_string())
 }
 
 fn connected_yandex(state: &AppState) -> Result<Yandex, String> {

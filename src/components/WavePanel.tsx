@@ -41,7 +41,6 @@ export function WavePanel({ part = "both", modes, fullWidth = false }: { part?: 
     {part !== "stations" && <div className={cn("relative flex w-full flex-col items-center border-y border-white/10 px-4 py-8 text-center sm:px-8 sm:py-10", fullWidth && "min-h-[300px]")}>
       <div className="mb-3 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[.24em] text-accent"><Sparkles size={13}/>{t("home.waveBadge", "Personal radio")}</div>
       <h1 className="font-syncopate uppercase text-2xl font-extrabold tracking-[.14em] text-accent sm:text-4xl">{t("home.myWave")}</h1>
-      <p className="mt-2 max-w-xl text-sm text-text-3">{t("home.myWaveDesc")}</p>
       {track && isWave ? <div className="mt-5 flex min-w-0 max-w-full items-center justify-center gap-2 text-sm sm:text-base">
         <ProviderBadge provider={track.provider} className="h-4 w-4" />
         <span className="max-w-[min(68vw,34rem)] truncate font-medium text-text-1">{track.title}<span className="text-text-3"> · {track.artist}</span></span>
@@ -67,7 +66,7 @@ export function WavePanel({ part = "both", modes, fullWidth = false }: { part?: 
           </>}
         </div>
       </div>
-      <span className="mt-3 text-[11px] text-text-3">{stations.find((station) => station.seed === wave?.seeds?.[0])?.title ?? (isWave ? t("home.playingWave") : t("home.myWaveDesc"))}</span>
+      <span className="mt-3 text-[11px] text-text-3">{stations.find((station) => station.seed === wave?.seeds?.[0])?.title ?? (isWave ? t("home.playingWave") : "")}</span>
     </div>}
     {part !== "wave" && <div className="flex min-w-0 flex-col gap-4 pt-2">
       {visibleStations.slice(0, showMoreStations ? undefined : 8).map((station) => <button key={station.seed} type="button" onClick={() => void usePlayer.getState().startWave([station.seed])} className={cn("flex items-center gap-3 border-b border-white/[0.06] py-2 text-left transition-colors hover:text-accent", wave?.seeds?.[0] === station.seed ? "text-accent" : "text-text-2")}>

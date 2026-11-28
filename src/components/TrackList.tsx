@@ -20,10 +20,11 @@ interface TrackRowProps {
   isPlaying: boolean;
   onPlay: () => void;
   onContextMenu?: (e: React.MouseEvent) => void;
+  compact?: boolean;
 }
 
 export const TrackRow = memo(
-  function TrackRow({ track: originalTrack, index, isCurrent, isPlaying, onPlay, onContextMenu }: TrackRowProps) {
+  function TrackRow({ track: originalTrack, index, isCurrent, isPlaying, onPlay, onContextMenu, compact = false }: TrackRowProps) {
     const track = useLocalTrack(originalTrack);
     const isMobile = useIsMobile();
     const showPause = isCurrent && isPlaying;
@@ -51,7 +52,8 @@ export const TrackRow = memo(
         }}
         style={{ contain: "layout style", touchAction: "manipulation" }}
         className={cn(
-          "group grid h-14 cursor-pointer grid-cols-[24px_44px_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 outline-none transition-[background-color] duration-75 ease-out",
+          "group grid cursor-pointer grid-cols-[24px_44px_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 outline-none transition-[background-color] duration-75 ease-out",
+          compact ? "h-11" : "h-14",
           "hover:bg-surface-2 focus-visible:bg-surface-2",
           isCurrent && "bg-surface-2",
         )}
@@ -79,7 +81,7 @@ export const TrackRow = memo(
         </span>
 
       <div className="relative">
-        <Cover src={track.cover} size={44} track={track} onContextMenu={e=>{e.preventDefault();e.stopPropagation();if(onContextMenu)onContextMenu(e);else showTrackMenu(track,e.clientX,e.clientY);}} />
+        <Cover src={track.cover} size={compact ? 34 : 44} track={track} onContextMenu={e=>{e.preventDefault();e.stopPropagation();if(onContextMenu)onContextMenu(e);else showTrackMenu(track,e.clientX,e.clientY);}} />
       </div>
 
       <span className="min-w-0">
@@ -139,13 +141,14 @@ interface TrackListProps {
   onPlay?: (index: number) => void;
   albumId?: string | null;
   onReorder?: (from: number, to: number) => void;
+  compact?: boolean;
 }
 
 /**
  * Renders rows and starts playback as one queue on click.
  * Pass `onPlay` to override (e.g. shuffled contexts).
  */
-export function TrackList({ tracks, isPlaying, onPlay, albumId, onReorder }: TrackListProps) {
+export function TrackList({ tracks, isPlaying, onPlay, albumId, onReorder, compact = false }: TrackListProps) {
   const current = usePlayer((s) => {
     const t = s.queue[s.order[s.orderPos]];
     return t ? `${t.provider}:${t.id}` : null;
@@ -189,6 +192,7 @@ export function TrackList({ tracks, isPlaying, onPlay, albumId, onReorder }: Tra
           isCurrent={current === `${track.provider}:${track.id}`}
           isPlaying={isPlaying ?? playing}
           onPlay={() => (onPlay ? onPlay(i) : usePlayer.getState().playQueue(tracks, i))}
+          compact={compact}
           onContextMenu={albumId ? (e) => showTrackMenu(track, e.clientX, e.clientY, albumId) : undefined}
         />
         </div>

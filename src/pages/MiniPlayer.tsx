@@ -16,7 +16,6 @@ import { Cover } from "../components/Cover";
 import { DynamicArtworkBackdrop } from "../components/DynamicArtworkBackdrop";
 import { GlassScene } from "../components/GlassScene";
 import { HoverVolumeSlider } from "../components/HoverVolumeSlider";
-import { ProviderBadge } from "../components/ProviderBadge";
 import { drawVisualizerFrame } from "../components/Visualizer";
 import { getSyncChannel, type MiniPlayerAction, type MiniPlayerSyncMessage } from "../lib/broadcast";
 import { useConfig } from "../lib/config";
@@ -368,7 +367,6 @@ export function MiniPlayer() {
           </p>
           <div className="mt-0.5 flex items-center gap-1.5 truncate text-[11px] text-text-2">
             <span className="truncate">{track?.artist ?? "—"}</span>
-            {track && <ProviderBadge provider={track.provider} className="h-3 w-3" />}
           </div>
         </div>
       </div>

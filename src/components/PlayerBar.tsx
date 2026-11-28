@@ -24,7 +24,6 @@ import { usePinned } from "../lib/pinned";
 import { currentTrack, usePlayer } from "../lib/player";
 import { Cover } from "./Cover";
 import { IconButton } from "./IconButton";
-import { ProviderBadge } from "./ProviderBadge";
 import { PlaybackSeekBar } from "./PlaybackSeekBar";
 import { useShallow } from "zustand/react/shallow";
 import { VolumeIcon, VolumeSlider } from "./VolumeSlider";
@@ -120,7 +119,6 @@ export function PlayerBar() {
                 <div className="flex min-w-0 items-center gap-1"><span className="truncate text-sm font-medium text-text-1">{track.title}</span><CopyTrackTitleButton track={track} alwaysVisible/></div>
                 <div className="mt-0.5 flex items-center gap-2 truncate text-xs text-text-2">
                   <ArtistLinks track={track} className="truncate" />
-                  <ProviderBadge provider={track.provider} />
                 </div>
               </>
             ) : (

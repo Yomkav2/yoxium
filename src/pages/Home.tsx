@@ -21,7 +21,8 @@ export function Home() {
   const [dialog, setDialog] = useState<HomeWidget | null | undefined>(undefined);
   const widgets = useMemo(() => homeWidgets(config), [config]);
   const waveWidget = useMemo(() => widgets.find((widget) => widget.kind === "wave") ?? newWidget("wave", "home-wave"), [widgets]);
-  const contentWidgets = widgets.filter((widget) => widget.kind !== "wave");
+  const welcomeWidgets = widgets.filter((widget) => widget.kind === "welcome");
+  const contentWidgets = widgets.filter((widget) => widget.kind !== "wave" && widget.kind !== "welcome");
   const load = useLibrary((s) => s.load);
   const state = useLibrary((s) => s.state);
   const feedKey = widgets.filter((w) => ["liked", "playlists", "chart", "stream", "playlist"].includes(w.kind)).map((w) => `${w.kind}:${w.kind === "chart" ? w.limit : 0}`).sort().join(",");
@@ -32,9 +33,9 @@ export function Home() {
     const target = index + delta;
     if (target < 0 || target >= nextContent.length) return;
     [nextContent[index], nextContent[target]] = [nextContent[target], nextContent[index]];
-    save([waveWidget, ...nextContent]);
+    save([waveWidget, ...welcomeWidgets, ...nextContent]);
   };
-  const remove = (id: string) => save([waveWidget, ...contentWidgets.filter((widget) => widget.id !== id)]);
+  const remove = (id: string) => save([waveWidget, ...welcomeWidgets.filter((widget) => widget.id !== id), ...contentWidgets.filter((widget) => widget.id !== id)]);
 
   return <div className="flex flex-col gap-6 p-4 sm:p-6 fade-in">
     <div className="flex justify-end gap-2">
@@ -43,6 +44,7 @@ export function Home() {
     </div>
     {state === "error" && feedKey && <button onClick={() => void load(true)} className="text-left text-xs text-text-3 hover:text-accent">{t("common.error")} · {t("common.retry")}</button>}
 
+    {welcomeWidgets.map((widget) => <section key={widget.id} className="min-w-0">{editing && <div className="mb-2 flex justify-end gap-1"><IconButton aria-label={t("widgets.configure")} onClick={() => setDialog(widget)}><Settings2 size={14}/></IconButton><IconButton aria-label={t("widgets.remove")} onClick={() => remove(widget.id)}><Trash2 size={14}/></IconButton></div>}<HomeWidgetContent widget={widget}/></section>)}
     <section className="relative">
       {editing && <div className="absolute right-1 top-1 z-10 flex items-center gap-1 text-[10px] text-text-3">
         <span className="mr-1">{t("home.myWave")}</span><IconButton aria-label={t("widgets.configure")} title={t("widgets.configure")} onClick={() => setDialog(waveWidget)}><Settings2 size={14}/></IconButton>

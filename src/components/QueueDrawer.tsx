@@ -80,7 +80,7 @@ export function QueueDrawer() {
     if (order.length > 0 && orderPos >= 0) {
       for (let i = orderPos; i < order.length; i++) {
         const tr = queue[order[i]];
-        if (tr) {
+        if (tr && (!wave?.trackKeys || wave.trackKeys.includes(`${tr.provider}:${tr.id}`))) {
           list.push({
             track: tr,
             orderPosIndex: i,
@@ -90,7 +90,7 @@ export function QueueDrawer() {
       }
     }
     return list;
-  }, [queue, order, orderPos]);
+  }, [queue, order, orderPos, wave]);
 
   const historyTracks = useMemo(() => waveHistory.slice().reverse(), [waveHistory]);
 

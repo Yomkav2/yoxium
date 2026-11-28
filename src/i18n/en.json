@@ -138,6 +138,8 @@
     "sortTitle": "Title",
     "sortArtist": "Artist",
     "sortDuration": "Duration",
+    "sortReleaseDate": "Release date",
+    "sortAdded": "Date added",
     "downloadZip": "Download (.zip)",
     "downloading": "Downloading…"
   },
@@ -545,9 +547,9 @@
   "about": {
     "cherryRole": "Reported a huge number of bugs",
     "noContributors": "No contributors yet. Become a contributor!",
-    "toshaRole": "Full code",
-    "yomkaRole": "Ideas & assets",
-    "xiraRole": "Tester, lots of ideas and bugs, also tysm for phone number",
+    "toshaRole": "Second developer · major project work",
+    "yomkaRole": "Lead and current developer",
+    "testerRole": "Tester",
     "aiThanks": "helped a lot",
     "sourceCode": "Source Code (FluffyGit)",
     "reportBug": "Bug Tracker (Issues)",

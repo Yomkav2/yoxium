@@ -23,7 +23,7 @@ export function PlaylistPage() {
   const [error, setError] = useState("common.error");
   const [downloading, setDownloading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [sortField, setSortField] = useState<"default" | "name" | "artist" | "duration">("default");
+  const [sortField, setSortField] = useState<"default" | "name" | "artist" | "duration" | "date" | "added">("default");
   const [sortAsc, setSortAsc] = useState(true);
   const toast = useToast((s) => s.show);
   const removeShared = useSharedPlaylists((s) => s.remove);
@@ -76,6 +76,8 @@ export function PlaylistPage() {
         if (sortField === "name") diff = a.title.localeCompare(b.title);
         else if (sortField === "artist") diff = a.artist.localeCompare(b.artist);
         else if (sortField === "duration") diff = a.durationMs - b.durationMs;
+        else if (sortField === "date") diff = (Date.parse(a.releaseDate ?? "") || 0) - (Date.parse(b.releaseDate ?? "") || 0);
+        else if (sortField === "added") diff = detail.tracks.indexOf(a) - detail.tracks.indexOf(b);
         return sortAsc ? diff : -diff;
       });
     }
@@ -191,6 +193,8 @@ export function PlaylistPage() {
                 ["name", t("playlist.sortTitle", "Title")],
                 ["artist", t("playlist.sortArtist", "Artist")],
                 ["duration", t("playlist.sortDuration", "Duration")],
+                ["date", t("playlist.sortReleaseDate", "Release date")],
+                ["added", t("playlist.sortAdded", "Date added")],
               ] as const
             ).map(([field, label]) => {
               const active = sortField === field;

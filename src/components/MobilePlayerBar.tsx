@@ -4,7 +4,6 @@ import { cn } from "../lib/format";
 import { useLikes } from "../lib/likes";
 import { currentTrack, usePlayer } from "../lib/player";
 import { Cover } from "./Cover";
-import { ProviderBadge } from "./ProviderBadge";
 
 export function MobilePlayerBar() {
   const { t } = useTranslation();
@@ -44,7 +43,6 @@ export function MobilePlayerBar() {
             <div className="truncate text-[13px] font-semibold text-text-1">{track.title}</div>
             <div className="mt-0.5 flex items-center gap-1.5 truncate text-[11px] text-text-2">
               <span className="truncate">{track.artist}</span>
-              <ProviderBadge provider={track.provider} />
             </div>
           </div>
         </button>

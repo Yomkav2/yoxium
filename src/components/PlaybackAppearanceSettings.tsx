@@ -106,7 +106,7 @@ export function ZenAppearanceSettings() {
       <div>
         <p className="mb-2 text-sm">{t("settings.zenLyricsPosition")}</p>
         <div className="flex flex-wrap gap-2">
-          {(["left", "right", "top", "bottom"] as const).map((value) => (
+          {(["left", "right"] as const).map((value) => (
             <button
               type="button"
               key={value}
