@@ -13,7 +13,6 @@ import {
   Shuffle,
   SkipBack,
   SkipForward,
-  ThumbsDown,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -37,6 +36,8 @@ import { PlaybackSeekBar } from "./PlaybackSeekBar";
 import { useShallow } from "zustand/react/shallow";
 import { TrackList } from "./TrackList";
 import { Visualizer } from "./Visualizer";
+import { CopyTrackTitleButton } from "./CopyTrackTitleButton";
+import { DislikeMenuButton } from "./DislikeMenuButton";
 
 export function ZenMode() {
   const { t } = useTranslation();
@@ -79,14 +80,7 @@ export function ZenMode() {
   const controls = (
     <div className="flex flex-wrap items-center justify-center gap-2.5">
       {pinButton}
-      <IconButton
-        aria-label={t("menu.dislikeTrack")}
-        title={t("menu.dislikeTrack")}
-        onClick={() => void s.dislikeCurrent("track")}
-        className="h-10 w-10 text-text-3 hover:text-text-1"
-      >
-        <ThumbsDown size={18} />
-      </IconButton>
+      {track.provider === "yandex" && <DislikeMenuButton track={track} className="h-10 px-2" iconSize={17}/>}
       <button
         type="button"
         aria-label={liked ? t("menu.unlike") : t("menu.like")}
@@ -108,21 +102,21 @@ export function ZenMode() {
         <Shuffle size={17} />
       </IconButton>
       <IconButton aria-label={t("player.previous")} onClick={s.prev}>
-        <SkipBack size={20} fill="currentColor" strokeWidth={0} />
+        <SkipBack size={17} fill="currentColor" strokeWidth={0} />
       </IconButton>
       <button
         onClick={toggle}
         aria-label={playing ? t("player.pause") : t("player.play")}
-        className="grid h-12 w-12 place-items-center rounded-full bg-text-1 text-black raised transition-transform hover:scale-[1.04]"
+        className="grid h-9 w-9 place-items-center text-text-2 transition-colors hover:text-text-1"
       >
         {playing ? (
-          <Pause size={20} fill="currentColor" strokeWidth={0} />
+          <Pause size={17} fill="currentColor" strokeWidth={0} />
         ) : (
-          <Play size={20} fill="currentColor" strokeWidth={0} className="translate-x-[1px]" />
+          <Play size={17} fill="currentColor" strokeWidth={0} className="translate-x-[1px]" />
         )}
       </button>
       <IconButton aria-label={t("player.next")} onClick={s.next}>
-        <SkipForward size={20} fill="currentColor" strokeWidth={0} />
+        <SkipForward size={17} fill="currentColor" strokeWidth={0} />
       </IconButton>
       <IconButton
         aria-label={s.loop === "one" ? t("player.loopOne") : t("player.loop")}
@@ -157,7 +151,7 @@ export function ZenMode() {
           </div>
         )}
       </div>
-      <h1 className="mt-6 max-w-md text-2xl font-bold leading-tight text-text-1">{track.title}</h1>
+      <div className="mt-6 flex max-w-md items-center gap-1"><h1 className="truncate text-2xl font-bold leading-tight text-text-1">{track.title}</h1><CopyTrackTitleButton track={track} alwaysVisible/></div>
       <p className="mt-1.5 flex items-center gap-2 text-[15px] text-text-2">
         <ArtistLinks track={track} onNavigate={() => s.setZen(false)} className="hover:text-text-1" />
         <ProviderBadge provider={track.provider} />
@@ -304,16 +298,16 @@ export function ZenMode() {
                 type="button"
                 onClick={toggle}
                 aria-label={playing ? t("player.pause") : t("player.play")}
-                className="grid h-14 w-14 place-items-center rounded-full bg-text-1 text-black shadow-xl transition-transform active:scale-90 cursor-pointer"
+                className="grid h-9 w-9 place-items-center text-text-2 transition-colors hover:text-text-1 active:scale-90 cursor-pointer"
               >
                 {playing ? (
-                  <Pause size={22} fill="currentColor" strokeWidth={0} />
+                  <Pause size={17} fill="currentColor" strokeWidth={0} />
                 ) : (
-                  <Play size={22} fill="currentColor" strokeWidth={0} className="translate-x-[1px]" />
+                  <Play size={17} fill="currentColor" strokeWidth={0} className="translate-x-[1px]" />
                 )}
               </button>
               <IconButton aria-label={t("player.next")} onClick={s.next}>
-                <SkipForward size={22} fill="currentColor" strokeWidth={0} />
+                <SkipForward size={17} fill="currentColor" strokeWidth={0} />
               </IconButton>
               <IconButton
                 aria-label={s.loop === "one" ? t("player.loopOne") : t("player.loop")}
@@ -326,14 +320,7 @@ export function ZenMode() {
 
             <div className="flex items-center justify-between px-6 pt-1 text-text-3">
               {pinButton}
-              <button
-                type="button"
-                aria-label={t("menu.dislikeTrack")}
-                onClick={() => void s.dislikeCurrent("track")}
-                className="grid h-9 w-9 place-items-center rounded-full hover:text-text-1 active:scale-90 transition-colors cursor-pointer"
-              >
-                <ThumbsDown size={18} />
-              </button>
+              {track.provider === "yandex" && <DislikeMenuButton track={track} className="h-9 px-2" iconSize={17}/>}
               <button
                 type="button"
                 aria-label={liked ? t("menu.unlike") : t("menu.like")}
@@ -369,7 +356,7 @@ export function ZenMode() {
           {zenLayout === "lyrics" ? (
             <div className="relative z-10 flex min-h-0 flex-1 flex-col px-6 pb-8">
               <div className="mb-4 text-center">
-                <p className="truncate text-lg font-semibold text-text-1">{track.title}</p>
+                <p className="truncate text-lg font-semibold text-text-1">{track.title}</p><CopyTrackTitleButton track={track} alwaysVisible/>
                 <p className="truncate text-sm text-text-2">
                   <ArtistLinks track={track} onNavigate={() => s.setZen(false)} className="hover:text-text-1" />
                 </p>

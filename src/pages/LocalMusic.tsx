@@ -14,6 +14,8 @@ import { cn } from "../lib/format";
 export function LocalMusicPage() {
   const { t } = useTranslation();
   const tracks = useLocalMusic((s) => s.tracks);
+  const loadTracks = useLocalMusic((s) => s.load);
+  useEffect(() => { void loadTracks(); }, [loadTracks]);
   useEffect(() => { void useLocalMusic.getState().refreshDurations(); }, []);
   const loading = useLocalMusic((s) => s.loading);
   const scanMusicFolder = useLocalMusic((s) => s.scanMusicFolder);

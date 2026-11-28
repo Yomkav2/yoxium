@@ -2480,6 +2480,35 @@ pub async fn import_local_audio(app: AppHandle, name: String, data: String) -> R
     persist_local_audio(&root, name, data)
 }
 
+#[tauri::command]
+pub async fn local_library_load(app: AppHandle) -> Result<Vec<Track>, String> {
+    let path = app.path().app_data_dir().map_err(|e| e.to_string())?.join("local-audio").join("library.json");
+    tauri::async_runtime::spawn_blocking(move || {
+        match std::fs::read(&path) {
+            Ok(bytes) => serde_json::from_slice::<Vec<Track>>(&bytes).map_err(|e| e.to_string()),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
+            Err(error) => Err(error.to_string()),
+        }
+    }).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn local_library_save(app: AppHandle, tracks: Vec<Track>) -> Result<(), String> {
+    if tracks.len() > 100_000 || tracks.iter().any(|track| track.provider != "local") {
+        return Err("invalid_local_library".into());
+    }
+    let path = app.path().app_data_dir().map_err(|e| e.to_string())?.join("local-audio").join("library.json");
+    tauri::async_runtime::spawn_blocking(move || {
+        let parent = path.parent().ok_or_else(|| "invalid_local_library_path".to_string())?;
+        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        let bytes = serde_json::to_vec(&tracks).map_err(|e| e.to_string())?;
+        let temp = parent.join(format!("library-{}.tmp", std::process::id()));
+        std::fs::write(&temp, bytes).map_err(|e| e.to_string())?;
+        if path.exists() { std::fs::remove_file(&path).map_err(|e| e.to_string())?; }
+        std::fs::rename(temp, path).map_err(|e| e.to_string())
+    }).await.map_err(|e| e.to_string())?
+}
+
 fn persist_local_audio(root: &std::path::Path, name: String, data: String) -> Result<Track, String> {
     use base64::Engine;
     use md5::{Digest, Md5};

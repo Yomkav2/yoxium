@@ -1,8 +1,7 @@
 import { useLocalTrack } from "../lib/localTrackMetadata";
 import { memo, useEffect, useRef, useState } from "react";
-import { Heart, MoreVertical, Pause, Play } from "lucide-react";
+import { MoreVertical, Pause, Play } from "lucide-react";
 import { cn, fmtTime, formatReleaseDate } from "../lib/format";
-import { useLikes } from "../lib/likes";
 import { usePlayer } from "../lib/player";
 import { useIsMobile } from "../lib/useIsMobile";
 import type { Track } from "../lib/types";
@@ -10,7 +9,6 @@ import { showTrackMenu } from "./ContextMenu";
 import { Cover } from "./Cover";
 import { useTrackReveal } from "../lib/useTrackReveal";
 import { useTrackReorder } from "../lib/useTrackReorder";
-import { ProviderBadge } from "./ProviderBadge";
 import { ArtistLinks } from "./ArtistLinks";
 import { CopyTrackTitleButton } from "./CopyTrackTitleButton";
 
@@ -28,7 +26,6 @@ export const TrackRow = memo(
   function TrackRow({ track: originalTrack, index, isCurrent, isPlaying, onPlay, onContextMenu }: TrackRowProps) {
     const track = useLocalTrack(originalTrack);
     const isMobile = useIsMobile();
-    const liked = useLikes((s) => s.loaded && s.isLiked(track));
     const showPause = isCurrent && isPlaying;
 
     const handleClick = () => {
@@ -83,14 +80,6 @@ export const TrackRow = memo(
 
       <div className="relative">
         <Cover src={track.cover} size={44} track={track} onContextMenu={e=>{e.preventDefault();e.stopPropagation();if(onContextMenu)onContextMenu(e);else showTrackMenu(track,e.clientX,e.clientY);}} />
-        {liked && (
-          <span
-            title="Liked"
-            className="absolute -bottom-1 -right-1 grid h-4 w-4 place-items-center rounded-full bg-bg"
-          >
-            <Heart size={10} className="text-accent" fill="currentColor" strokeWidth={0} />
-          </span>
-        )}
       </div>
 
       <span className="min-w-0">
@@ -104,13 +93,9 @@ export const TrackRow = memo(
             {track.title}
           </span>
             <CopyTrackTitleButton track={track} />
-          <ProviderBadge provider={track.provider} />
         </span>
         <span className="mt-0.5 flex items-center gap-1.5 truncate text-[13px] text-text-2">
           <ArtistLinks track={track} albumSuffix={true} />
-          {track.releaseDate && (
-            <span className="text-text-3 shrink-0">· {formatReleaseDate(track.releaseDate)}</span>
-          )}
         </span>
       </span>
 

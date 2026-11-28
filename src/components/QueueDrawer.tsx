@@ -1,9 +1,8 @@
-import { History, ListMusic, Play, ThumbsDown, Trash2, X } from "lucide-react";
+import { History, ListMusic, Pause, Play, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArtistLinks } from "./ArtistLinks";
 import { Cover } from "./Cover";
-import { ProviderBadge } from "./ProviderBadge";
 import { cn, fmtTime } from "../lib/format";
 import { useConfig } from "../lib/config";
 import { getAnimationParams } from "../lib/animation";
@@ -11,6 +10,7 @@ import { usePlayer } from "../lib/player";
 import { moveItem, useTrackReorder } from "../lib/useTrackReorder";
 import { useQueueDrawer } from "../lib/queueDrawer";
 import type { Track } from "../lib/types";
+import { DislikeMenuButton } from "./DislikeMenuButton";
 
 export function QueueDrawer() {
   const { t } = useTranslation();
@@ -20,9 +20,9 @@ export function QueueDrawer() {
   const queue = usePlayer((s) => s.queue);
   const order = usePlayer((s) => s.order);
   const orderPos = usePlayer((s) => s.orderPos);
+  const playing = usePlayer((s) => s.playing);
   const wave = usePlayer((s) => s.wave);
   const waveHistory = usePlayer((s) => s.waveHistory);
-  const dislikeCurrent = usePlayer((s) => s.dislikeCurrent);
   const clearQueue = usePlayer((s) => s.clearQueue);
   const removeFromQueue = usePlayer((s) => s.removeFromQueue);
 
@@ -207,26 +207,14 @@ export function QueueDrawer() {
                   tabIndex={isCurrent ? -1 : undefined}
                   key={`upcoming-${track.id}-${orderPosIndex}`}
                   className={cn(
-                    "group flex items-center gap-3 rounded-xl p-2.5 transition-colors border",
+                    "group flex items-center gap-3 border-b border-white/[0.06] px-1 py-2.5 transition-colors",
                     isCurrent
-                      ? "bg-surface-2 border-white/10 text-white"
-                      : "border-transparent hover:bg-surface-2/70 text-text-2 hover:text-text-1",
+                      ? "text-white"
+                      : "text-text-2 hover:text-text-1",
                   )}
                 >
                   <div className="relative shrink-0" style={{ touchAction: "none" }}>
-                    <Cover src={track.cover} size={42} rounded="rounded-lg" />
-                    {!isCurrent && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          usePlayer.getState().playQueueIndex(orderPosIndex);
-                        }}
-                        title="Play this track"
-                        className="absolute inset-0 grid place-items-center rounded-lg bg-black/60 text-white opacity-0 group-hover:opacity-100 transition-opacity"
-                      >
-                        <Play size={14} fill="currentColor" strokeWidth={0} />
-                      </button>
-                    )}
+                    <Cover src={track.cover} size={40} rounded="rounded" />
                   </div>
 
                   <div className="min-w-0 flex-1">
@@ -238,33 +226,18 @@ export function QueueDrawer() {
                       >
                         {track.title}
                       </p>
-                      {isCurrent && (
-                        <span className="shrink-0 flex items-center gap-1 rounded bg-accent/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-accent border border-accent/30">
-                          <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />
-                          Playing
-                        </span>
-                      )}
                     </div>
                     <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-text-3 min-w-0">
                       <ArtistLinks track={track} onNavigate={handleClose} className="truncate" />
-                      <ProviderBadge provider={track.provider} className="h-3 w-3 shrink-0" />
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center gap-1 shrink-0">
                     <span className="text-[11px] tabular-nums text-text-3 mr-1">
                       {fmtTime(track.durationMs / 1000)}
                     </span>
-                    {isCurrent && wave && (
-                      <button
-                        type="button"
-                        title={t("menu.dislikeTrack", "Don't recommend")}
-                        onClick={() => void dislikeCurrent("track")}
-                        className="grid h-7 w-7 place-items-center rounded-lg text-text-3 hover:bg-surface-3 hover:text-text-1 transition-colors"
-                      >
-                        <ThumbsDown size={13} />
-                      </button>
-                    )}
+                      <button type="button" aria-label={isCurrent ? (playing ? t("player.pause") : t("player.play")) : t("player.play")} title={isCurrent ? (playing ? t("player.pause") : t("player.play")) : t("player.play")} onClick={() => isCurrent ? usePlayer.getState().toggle() : usePlayer.getState().playQueueIndex(orderPosIndex)} className="grid h-8 w-8 place-items-center text-text-3 transition-colors hover:text-text-1">{isCurrent && playing ? <Pause size={15} fill="currentColor" strokeWidth={0}/> : <Play size={15} fill="currentColor" strokeWidth={0}/>}</button>
+                    {isCurrent && wave && track.provider === "yandex" && <DislikeMenuButton track={track} className="h-7 px-1" iconSize={13}/>}
                     {!isCurrent && !wave && (
                       <button
                         type="button"
@@ -329,7 +302,6 @@ export function QueueDrawer() {
                   <p className="truncate text-xs font-semibold text-text-1">{track.title}</p>
                   <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-text-3 min-w-0">
                     <ArtistLinks track={track} onNavigate={handleClose} className="truncate" />
-                    <ProviderBadge provider={track.provider} className="h-3 w-3 shrink-0" />
                   </div>
                 </div>
 

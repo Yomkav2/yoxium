@@ -30,12 +30,12 @@ import { usePlayer } from "../lib/player";
 import { useYoxiumAuth } from "../lib/yoxiumAuth";
 import { SETTINGS_CATEGORIES, useSettingsTab } from "../lib/settingsTab";
 import { showTrackMenu } from "./ContextMenu";
-import { HorizontalPins } from "./HorizontalPins";
 import { Cover } from "./Cover";
 import { ProviderBadge } from "./ProviderBadge";
 import type { LucideIcon } from "lucide-react";
 import type { Track } from "../lib/types";
 import { ProviderNavPopover } from "./ProviderNavPopover";
+import { CollapsedPinnedPopover } from "./CollapsedPinnedPopover";
 
 function DiscordIcon({ size = 16, className }: { size?: number; className?: string }) {
   return (
@@ -599,7 +599,7 @@ function MainSidebar() {
           </NavLink>
         </div>
 
-        {(pinVisibility === "sidebar" || pinVisibility === "both") && <HorizontalPins />}
+        {(pinVisibility === "sidebar" || pinVisibility === "both") && <CollapsedPinnedPopover />}
 
         {/* Right Section: Stats, Settings, Account */}
         <div className="ml-auto flex items-center gap-1.5 shrink-0">
@@ -675,7 +675,9 @@ function MainSidebar() {
       <NavItem to="/" icon={House} label={t("nav.home")} collapsed={sidebarCollapsed} />
       <NavItem to="/stations" icon={Radio} label={t("nav.stations")} collapsed={sidebarCollapsed} />
       <NavItem to="/search" icon={Search} label={t("nav.search")} collapsed={sidebarCollapsed} />
-      <NavItem to="/liked" icon={Heart} label={t("nav.liked")} collapsed={sidebarCollapsed} />
+      {sidebarCollapsed
+        ? <ProviderNavPopover kind="liked" label={t("nav.liked")} collapsed className="grid h-10 w-full shrink-0 place-items-center text-text-3 transition-colors hover:text-text-1" />
+        : <NavItem to="/liked" icon={Heart} label={t("nav.liked")} />}
 
       {!sidebarCollapsed && (
         <div className="ml-3 flex flex-col gap-0.5 border-l border-white/10 pl-2 my-1 animate-in fade-in duration-150">
@@ -694,12 +696,9 @@ function MainSidebar() {
       )}
 
       {/* Dedicated Playlists navigation item */}
-      <NavItem
-        to="/playlists"
-        icon={ListMusic}
-        label={t("nav.playlists", "Playlists")}
-        collapsed={sidebarCollapsed}
-      />
+      {sidebarCollapsed
+        ? <ProviderNavPopover kind="playlists" label={t("nav.playlists", "Playlists")} collapsed className="grid h-10 w-full shrink-0 place-items-center text-text-3 transition-colors hover:text-text-1" />
+        : <NavItem to="/playlists" icon={ListMusic} label={t("nav.playlists", "Playlists")} />}
       {!sidebarCollapsed && (
         <div className="ml-3 flex flex-col gap-0.5 border-l border-white/10 pl-2 my-1 animate-in fade-in duration-150">
           {[
@@ -874,11 +873,11 @@ function MainSidebar() {
       {(pinVisibility === "sidebar" || pinVisibility === "both") && pinned.length > 0 && (
         <div className="mt-4 flex flex-col gap-0.5 w-full">
           {sidebarCollapsed ? (
-            <div className="my-1 h-[1px] w-6 bg-white/10 mx-auto" />
+            <CollapsedPinnedPopover />
           ) : (
             pinHeading(t("nav.pinned"), "tracks")
           )}
-          {!tracksHidden && (!sidebarCollapsed && (pinGroupByService || pinsCollapsible) ? (
+          {!sidebarCollapsed && !tracksHidden && (pinGroupByService || pinsCollapsible) ? (
             <div className="flex flex-col gap-2.5">
               {serviceGroups.map((group) => {
                 const groupItems = pinned
@@ -898,11 +897,11 @@ function MainSidebar() {
                 );
               })}
             </div>
-          ) : (
+          ) : !sidebarCollapsed && !tracksHidden ? (
             <div className="flex flex-col gap-0.5 w-full">
               {pinned.map((track, i) => renderPinnedTrack(track, i))}
             </div>
-          ))}
+          ) : null}
         </div>
       )}
 

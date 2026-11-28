@@ -47,9 +47,10 @@ type AuthPhase = "idle" | "waiting" | "ok" | "error";
 function SubSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-2.5">
-      <h3 className="font-syncopate uppercase tracking-wider text-xs font-bold text-white px-1">
-        {title}
-      </h3>
+      <div className="flex items-center gap-3 px-1">
+        <h3 className="shrink-0 font-syncopate uppercase tracking-wider text-xs font-bold text-white">{title}</h3>
+        <div aria-hidden className="h-px min-w-0 flex-1 bg-white/10" />
+      </div>
       <div className="flex flex-col gap-3">{children}</div>
     </div>
   );
@@ -2103,15 +2104,15 @@ export function Settings() {
   }, [activeTab]);
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-6 p-4 sm:p-6 fade-in pb-16">
+    <div className="mx-auto flex max-w-4xl flex-col gap-6 p-4 sm:p-6 fade-in pb-16">
       {/* Page Title & Header */}
       <h1 className="font-syncopate uppercase tracking-wider text-xl sm:text-2xl font-bold text-text-1">
         {activeTab === "about" ? t("settings.title") : t(category?.labelKey ?? "settings.title")}
       </h1>
 
-      <nav aria-label={t("settings.title")} className="flex flex-wrap gap-2 md:hidden">
+      <nav aria-label={t("settings.title")} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 md:hidden">
         {SETTINGS_CATEGORIES.map(({ id: tab, labelKey }) => (
-          <button key={tab} type="button" onClick={() => setActiveTab(tab)} aria-pressed={activeTab === tab} className={cn("h-9 rounded-lg px-3 text-[13px] font-medium raised transition-colors", activeTab === tab ? "bg-text-1 text-black" : "bg-surface-2 text-text-2 hover:bg-surface-3 hover:text-text-1")}>
+          <button key={tab} type="button" onClick={() => setActiveTab(tab)} aria-pressed={activeTab === tab} className={cn("h-9 shrink-0 rounded-md px-3 text-[13px] font-medium transition-colors", activeTab === tab ? "bg-text-1 text-black" : "text-text-2 hover:bg-surface-2 hover:text-text-1")}>
             {t(labelKey)}
           </button>
         ))}

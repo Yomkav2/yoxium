@@ -14,7 +14,6 @@ import {
   SkipBack,
   SkipForward,
   SlidersHorizontal,
-  ThumbsDown,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "../lib/format";
@@ -34,6 +33,7 @@ import { showTrackMenu } from "./ContextMenu";
 import { CoverHoverCard } from "./CoverHoverCard";
 import { SleepTimerMenu } from "./SleepTimerMenu";
 import { CopyTrackTitleButton } from "./CopyTrackTitleButton";
+import { DislikeMenuButton } from "./DislikeMenuButton";
 import { revealTrack } from "../lib/trackReveal";
 import { useQueueDrawer } from "../lib/queueDrawer";
 import { useEqualizerModal } from "../lib/equalizerModal";
@@ -51,13 +51,12 @@ function PlayButton() {
       aria-label={playing ? t("player.pause") : t("player.play")}
       disabled={!hasTrack}
       className={cn(
-        "grid h-9 w-9 place-items-center rounded-full raised transition-all",
-        "bg-text-1 text-black hover:scale-[1.04]",
-        "disabled:cursor-default disabled:bg-surface-3 disabled:text-text-3 disabled:hover:scale-100",
+        "grid h-9 w-9 place-items-center transition-colors text-text-2 hover:text-text-1",
+        "disabled:cursor-default disabled:text-text-3 disabled:hover:text-text-3",
       )}
     >
       {loading ? (
-        <span className="h-4 w-4 rounded-full border-2 border-black/25 border-t-black spinner" />
+        <span className="h-4 w-4 rounded-full border-2 border-text-3/30 border-t-text-2 spinner" />
       ) : playing ? (
         <Pause size={16} fill="currentColor" strokeWidth={0} />
       ) : (
@@ -139,17 +138,7 @@ export function PlayerBar() {
                 if (!revealTrack(`${track.provider}:${track.id}`)) useQueueDrawer.getState().showCurrent();
               }}
             ><Eye size={16} /></IconButton>
-            <IconButton
-              aria-label={t("menu.dislikeTrack")}
-              title={t("menu.dislikeTrack")}
-              onClick={(e) => {
-                e.stopPropagation();
-                void s.dislikeCurrent("track");
-              }}
-              className="shrink-0 text-text-3 hover:text-text-1"
-            >
-              <ThumbsDown size={16} />
-            </IconButton>
+            {track.provider === "yandex" && <DislikeMenuButton track={track} className="h-8 px-1" />}
             <IconButton aria-label={pinned ? t("menu.unpin") : t("menu.pin")} title={pinned ? t("menu.unpin") : t("menu.pin")} active={pinned} onClick={() => track && void togglePinned(track)}><Pin size={16} fill={pinned ? "currentColor" : "none"}/></IconButton>
             <button
               type="button"

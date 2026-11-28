@@ -12,11 +12,12 @@ type Provider = Track["provider"];
 const likedProviders: Provider[] = ["yandex", "soundcloud", "spotify", "deezer", "ytmusic", "vk", "local"];
 const playlistProviders: Provider[] = ["yandex", "soundcloud", "spotify", "deezer", "ytmusic", "vk"];
 
-export function ProviderNavPopover({ kind, className, label, mobile = false }: {
+export function ProviderNavPopover({ kind, className, label, mobile = false, collapsed = false }: {
   kind: "liked" | "playlists";
   className?: string;
   label: string;
   mobile?: boolean;
+  collapsed?: boolean;
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -65,7 +66,7 @@ export function ProviderNavPopover({ kind, className, label, mobile = false }: {
 
   return <>
     <button ref={buttonRef} type="button" aria-haspopup="menu" aria-expanded={open} aria-label={label} title={label} onClick={() => setOpen((value) => !value)} className={className}>
-      {mobile ? <><span className={cn("grid h-7 w-10 place-items-center", selected ? "text-accent" : "text-text-3")}><Icon size={21} strokeWidth={selected ? 2.3 : 1.8} /></span><span className={cn("w-full truncate px-0.5 text-center text-[10px] font-medium leading-none", selected ? "text-accent font-bold" : "text-text-3 opacity-80")}>{label}</span></> : <><Icon size={15} strokeWidth={2} /><span className="hidden sm:inline">{label}</span></>}
+      {mobile ? <><span className={cn("grid h-7 w-10 place-items-center", selected ? "text-accent" : "text-text-3")}><Icon size={21} strokeWidth={selected ? 2.3 : 1.8} /></span><span className={cn("w-full truncate px-0.5 text-center text-[10px] font-medium leading-none", selected ? "text-accent font-bold" : "text-text-3 opacity-80")}>{label}</span></> : collapsed ? <Icon size={17} strokeWidth={selected ? 2.3 : 1.8}/> : <><Icon size={15} strokeWidth={2} /><span className="hidden sm:inline">{label}</span></>}
     </button>
     {open && createPortal(<div ref={menuRef} role="menu" aria-label={label} style={{ left: position.x, top: position.y }} className="fixed z-[90] min-w-52 max-h-[min(28rem,calc(100dvh-16px))] overflow-y-auto floating-surface border border-white/10 p-1">
       <button type="button" role="menuitem" onClick={() => navigate(target())} className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm text-text-2 hover:text-text-1">

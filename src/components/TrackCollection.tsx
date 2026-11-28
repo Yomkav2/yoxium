@@ -12,18 +12,28 @@ import { TrackCard } from "./TrackCard";
 import { TrackList } from "./TrackList";
 
 /** List/grid switcher + the matching renderer for a track collection. */
+export function TrackViewButtons({ className }: { className?: string }) {
+  const { t } = useTranslation();
+  const view = useConfig((s) => s.config.trackView);
+  const update = useConfig((s) => s.update);
+  return <div className={cn("flex h-7 items-center gap-1", className)}>
+    {([["list", List], ["grid", LayoutGrid]] as const).map(([mode, Icon]) => <button key={mode} type="button" onClick={() => update({ trackView: mode })} title={t(`common.view.${mode}`)} aria-label={t(`common.view.${mode}`)} aria-pressed={view === mode} className={cn("grid h-7 w-7 place-items-center transition-colors", view === mode ? "text-accent" : "text-text-3 hover:text-text-1")}><Icon size={15}/></button>)}
+  </div>;
+}
+
 export function TrackCollection({
   tracks,
   onPlay,
   albumId,
+  hideViewSwitch = false,
 }: {
   tracks: Track[];
   onPlay?: (index: number) => void;
   albumId?: string | null;
+  hideViewSwitch?: boolean;
 }) {
   const { t } = useTranslation();
   const view = useConfig((s) => s.config.trackView);
-  const update = useConfig((s) => s.update);
   const play = (i: number) =>
     onPlay ? onPlay(i) : usePlayer.getState().playQueue(tracks, i);
 
@@ -61,29 +71,7 @@ export function TrackCollection({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-end gap-1">
-        {(
-          [
-            ["list", List],
-            ["grid", LayoutGrid],
-          ] as const
-        ).map(([mode, Icon]) => (
-          <button
-            key={mode}
-            onClick={() => update({ trackView: mode })}
-            title={t(`common.view.${mode}`)}
-            aria-label={t(`common.view.${mode}`)}
-            className={cn(
-              "grid h-8 w-9 place-items-center rounded-lg raised transition-colors",
-              view === mode
-                ? "bg-text-1 text-black"
-                : "bg-surface-2 text-text-2 hover:bg-surface-3 hover:text-text-1",
-            )}
-          >
-            <Icon size={15} />
-          </button>
-        ))}
-      </div>
+      {!hideViewSwitch && <TrackViewButtons className="self-end"/>}
       {view === "grid" ? (
         <>
           <div {...rootProps} ref={gridRef} className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-3">

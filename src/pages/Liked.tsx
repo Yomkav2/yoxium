@@ -11,7 +11,8 @@ import { usePlayer } from "../lib/player";
 import type { Track } from "../lib/types";
 import { EmptyState, ErrorNote } from "../components/EmptyState";
 import { CenteredSpinner } from "../components/Spinner";
-import { TrackCollection } from "../components/TrackCollection";
+import { TrackCollection, TrackViewButtons } from "../components/TrackCollection";
+import { ProviderBadge } from "../components/ProviderBadge";
 import { cn } from "../lib/format";
 import { useYoxiumAuth } from "../lib/yoxiumAuth";
 import { communityError } from "../lib/community";
@@ -306,15 +307,19 @@ export function Liked() {
             ).map(([f, label]) => (
               <button
                 key={f}
+                type="button"
+                title={label}
+                aria-label={label}
+                aria-pressed={activeFilter === f}
                 onClick={() => setActiveFilter(f)}
                 className={cn(
-                  "h-8 rounded-md border px-3.5 text-xs font-semibold transition-colors",
+                  "grid h-8 w-8 shrink-0 place-items-center transition-colors",
                   activeFilter === f
-                    ? "border-accent/50 bg-accent/10 text-accent font-bold"
-                    : "border-white/10 bg-transparent text-text-2 hover:border-accent/40 hover:text-text-1",
+                    ? "text-accent"
+                    : "text-text-3 hover:text-text-1",
                 )}
               >
-                {label}
+                {f === "all" ? <span className="text-[10px] font-bold uppercase">All</span> : <ProviderBadge provider={f} className={f === "yandex" ? "h-6 w-6" : "h-5 w-5"} />}
               </button>
             ))}
           </div>
@@ -388,11 +393,11 @@ export function Liked() {
 
       {showPinned && (
         <section id="section-pinned" className="flex flex-col gap-3 scroll-mt-6">
-          <h2 className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-text-3">
-            <Pin size={12} />
-            {t("nav.pinned")}
-          </h2>
-          <TrackCollection tracks={visiblePinned} onPlay={(i) => playQueue(visiblePinned, i)} />
+          <div className="flex h-7 items-center justify-between gap-3">
+            <h2 className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-text-3"><Pin size={12} />{t("nav.pinned")}</h2>
+            <TrackViewButtons/>
+          </div>
+          <TrackCollection tracks={visiblePinned} onPlay={(i) => playQueue(visiblePinned, i)} hideViewSwitch />
         </section>
       )}
 
@@ -405,11 +410,11 @@ export function Liked() {
       {phase === "ready" && sourceLoaded &&
         sections.filter((section) => activeFilter === "all" || section.key === activeFilter).map((section) => (
           <section id={`section-${section.key}`} key={section.key} className="flex flex-col gap-3 scroll-mt-6">
-            <h2 className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-text-3">
-              {section.label}
-              <span className="text-text-3/60">· {section.tracks.length}</span>
-            </h2>
-            <TrackCollection tracks={section.tracks} onPlay={(i) => playQueue(section.tracks, i, "Liked Songs")} />
+            <div className="flex h-7 items-center justify-between gap-3">
+              <h2 className="flex min-w-0 items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-text-3"><span className="truncate">{section.label}</span><span className="shrink-0 text-text-3/60">· {section.tracks.length}</span></h2>
+              <TrackViewButtons/>
+            </div>
+            <TrackCollection tracks={section.tracks} onPlay={(i) => playQueue(section.tracks, i, "Liked Songs")} hideViewSwitch />
           </section>
         ))}
     </div>

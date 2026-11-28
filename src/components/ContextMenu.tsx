@@ -5,13 +5,10 @@ import {
   Pencil,
   Download,
   FolderPlus,
-  Heart,
   ImageDown,
   ListMusic,
   ListPlus,
   Maximize2,
-  Pause,
-  Play,
   Radio,
   Share2,
   ThumbsDown,
@@ -24,7 +21,6 @@ import { useTranslation } from "react-i18next";
 import { useToast } from "../lib/albums";
 import { useAlbums } from "../lib/albums";
 import { useCoverModal } from "../lib/coverModal";
-import { useLikes } from "../lib/likes";
 import { usePlayer } from "../lib/player";
 import type { Track } from "../lib/types";
 import { cn } from "../lib/format";
@@ -76,7 +72,6 @@ export function ContextMenu() {
   const [pos, setPos] = useState({ x, y });
   const [sub, setSub] = useState<Sub>("none");
   const [newName, setNewName] = useState("");
-  const likes = useLikes();
   const albums = useAlbums((s) => s.albums);
   const toast = useToast((s) => s.show);
 
@@ -112,29 +107,6 @@ export function ContextMenu() {
   }, [open, x, y, aboveY, sub, track]);
 
   if (!open || !track) return null;
-
-  const liked = likes.isLiked(track);
-
-  const iconBtn = (
-    active: boolean,
-    label: string,
-    icon: React.ReactNode,
-    onClick: () => void,
-  ) => (
-    <button
-      title={label}
-      aria-label={label}
-      onClick={onClick}
-      className={cn(
-        "grid h-9 w-9 place-items-center rounded-lg bg-surface-2 raised transition-colors cursor-pointer",
-        active
-          ? "text-accent hover:bg-surface-3"
-          : "text-text-1 hover:bg-surface-3",
-      )}
-    >
-      {icon}
-    </button>
-  );
 
   const item = (
     label: string,
@@ -241,36 +213,6 @@ export function ContextMenu() {
         "shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_24px_50px_-12px_rgba(0,0,0,0.95)]",
       )}
     >
-      {/* Icon row */}
-      <div className="flex items-center justify-between gap-1 px-0.5 pb-1">
-        {iconBtn(
-          false,
-          t("menu.play"),
-          usePlayer.getState().playing && usePlayer.getState().queue[
-            usePlayer.getState().order[usePlayer.getState().orderPos]
-          ]?.id === track.id ? (
-            <Pause size={15} fill="currentColor" strokeWidth={0} />
-          ) : (
-            <Play size={15} fill="currentColor" strokeWidth={0} />
-          ),
-          () => {
-            usePlayer.getState().playTrack(track);
-            hide();
-          },
-        )}
-        {iconBtn(
-          liked,
-          liked ? t("menu.unlike") : t("menu.like"),
-          <Heart size={15} fill={liked ? "currentColor" : "none"} />,
-          () => {
-            void likes.toggle(track);
-            hide();
-          },
-        )}
-      </div>
-
-      <div className="mx-1 my-1 border-t border-white/10" />
-
       {sub === "none" && (
         <div className="flex flex-col">
           {/* Group 1: Playback & Queue */}

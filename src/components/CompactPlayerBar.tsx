@@ -13,7 +13,6 @@ import {
   SkipBack,
   SkipForward,
   SlidersHorizontal,
-  ThumbsDown,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
@@ -33,6 +32,7 @@ import { showTrackMenu } from "./ContextMenu";
 import { SleepTimerMenu } from "./SleepTimerMenu";
 import { playerPoint } from "../lib/playerLayout";
 import { CopyTrackTitleButton } from "./CopyTrackTitleButton";
+import { DislikeMenuButton } from "./DislikeMenuButton";
 export function CompactPlayerBar({ floating }: { floating: boolean }) {
   const { t } = useTranslation();
   const s = usePlayer(
@@ -305,14 +305,7 @@ export function CompactPlayerBar({ floating }: { floating: boolean }) {
             <Heart size={16} fill={liked ? "currentColor" : "none"} />
           </IconButton>
           <IconButton aria-label={t(pinned ? "menu.unpin" : "menu.pin")} active={pinned} disabled={!track} onClick={() => { if (track) void usePinned.getState().toggle(track); }}><Pin size={16} fill={pinned ? "currentColor" : "none"}/></IconButton>
-          {s.wave && (
-            <IconButton
-              aria-label={t("menu.dislikeTrack")}
-              onClick={() => void actions.dislikeCurrent("track")}
-            >
-              <ThumbsDown size={16} />
-            </IconButton>
-          )}
+          {track?.provider === "yandex" && <DislikeMenuButton track={track} />}
           <IconButton
             aria-label={t("player.queue")}
             onClick={useQueueDrawer.getState().toggle}

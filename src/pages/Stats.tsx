@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { Crown, Trophy } from "lucide-react";
+import { Trophy } from "lucide-react";
 import { Cover } from "../components/Cover";
 import { CenteredSpinner } from "../components/Spinner";
 import { ipc } from "../lib/ipc";
@@ -604,8 +604,6 @@ function LeaderboardWidget({
     return()=>{active=false;clearInterval(timer);};
   },[timeframe,yoxiumUser?.discordId,attempt]);
   const users=data?.users??[];
-  const top3 = [users[1], users[0], users[2]]; // 2nd, 1st, 3rd
-  const rest = users.slice(3);
   const currentUserDisplayName = yoxiumUser?.displayName || yoxiumUser?.username || "You";
 
   return (
@@ -660,133 +658,33 @@ function LeaderboardWidget({
 
       {error?<ErrorNote message={t(error)} onRetry={()=>setAttempt(n=>n+1)}/>:!data?<CenteredSpinner/>:!users.length?<p className="text-sm text-text-3">{t('stats.leaderboardEmpty')}</p>:null}
       {syncFailed&&<p className="text-xs text-text-3">{t('stats.leaderboardSyncFailed')}</p>}
-      {/* Podium (Top 3) */}
-      <div className="grid grid-cols-3 gap-2 sm:gap-4 items-end pt-3 pb-1 max-w-xl mx-auto w-full">
-        {/* 2nd Place */}
-        {top3[0] && (
-          <div
-            className={cn(
-              "flex flex-col items-center gap-2 p-3 rounded-xl border raised text-center",
-              isGlass
-                ? "bg-surface-2/60 border-white/15"
-                : "bg-surface-1/40 border-white/10",
-            )}
-          >
-            <div className="relative">
-              <div className="grid h-12 w-12 sm:h-14 sm:w-14 place-items-center rounded-full bg-surface-2 text-text-1 font-bold text-sm sm:text-base border border-slate-300/40">
-                {top3[0].name.slice(0, 1).toUpperCase()}
-              </div>
-              <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-slate-300 text-black text-[10px] font-extrabold shadow">
-                2
-              </span>
-            </div>
-            <div className="min-w-0 w-full truncate">
-              <p className="truncate text-xs sm:text-sm font-semibold text-text-1">{top3[0].name}</p>
-              {top3[0].badge && (
-                <span className="inline-block mt-0.5 text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-text-3 font-medium">
-                  {top3[0].badge}
-                </span>
-              )}
-            </div>
-            <span className="text-xs font-bold tabular-nums text-text-2">
-              {hours(top3[0].seconds, isRu)}
-            </span>
-          </div>
-        )}
-
-        {/* 1st Place (Gold Elevated) */}
-        {top3[1] && (
-          <div
-            className={cn(
-              "flex flex-col items-center gap-2 p-4 rounded-xl border border-yellow-500/30 raised text-center relative -mt-3 shadow-[0_0_20px_rgba(234,179,8,0.12)]",
-              isGlass
-                ? "bg-gradient-to-b from-yellow-500/15 via-surface-1/70 to-surface-1/50"
-                : "bg-gradient-to-b from-yellow-500/10 via-surface-1/60 to-surface-1/40",
-            )}
-          >
-            <Crown size={18} className="text-yellow-400 absolute -top-3.5" />
-            <div className="relative mt-1">
-              <div className="grid h-14 w-14 sm:h-16 sm:w-16 place-items-center rounded-full bg-surface-2 text-yellow-300 font-bold text-base sm:text-lg border-2 border-yellow-400/60 shadow-[0_0_12px_rgba(234,179,8,0.25)]">
-                {top3[1].name.slice(0, 1).toUpperCase()}
-              </div>
-              <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-yellow-400 text-black text-[10px] font-extrabold shadow">
-                1
-              </span>
-            </div>
-            <div className="min-w-0 w-full truncate">
-              <p className="truncate text-xs sm:text-sm font-bold text-text-1">{top3[1].name}</p>
-              {top3[1].badge && (
-                <span className="inline-block mt-0.5 text-[10px] px-1.5 py-0.5 rounded bg-yellow-400/20 text-yellow-300 font-semibold">
-                  {top3[1].badge}
-                </span>
-              )}
-            </div>
-            <span className="text-xs sm:text-sm font-extrabold tabular-nums text-accent">
-              {hours(top3[1].seconds, isRu)}
-            </span>
-          </div>
-        )}
-
-        {/* 3rd Place */}
-        {top3[2] && (
-          <div
-            className={cn(
-              "flex flex-col items-center gap-2 p-3 rounded-xl border raised text-center",
-              isGlass
-                ? "bg-surface-2/60 border-white/15"
-                : "bg-surface-1/40 border-white/10",
-            )}
-          >
-            <div className="relative">
-              <div className="grid h-12 w-12 sm:h-14 sm:w-14 place-items-center rounded-full bg-surface-2 text-text-1 font-bold text-sm sm:text-base border border-amber-600/40">
-                {top3[2].name.slice(0, 1).toUpperCase()}
-              </div>
-              <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-amber-600 text-white text-[10px] font-extrabold shadow">
-                3
-              </span>
-            </div>
-            <div className="min-w-0 w-full truncate">
-              <p className="truncate text-xs sm:text-sm font-semibold text-text-1">{top3[2].name}</p>
-              {top3[2].badge && (
-                <span className="inline-block mt-0.5 text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-text-3 font-medium">
-                  {top3[2].badge}
-                </span>
-              )}
-            </div>
-            <span className="text-xs font-bold tabular-nums text-text-2">
-              {hours(top3[2].seconds, isRu)}
-            </span>
-          </div>
-        )}
-      </div>
-
-      {/* Ranks 4-10 table */}
-      {rest.length > 0 && (
+      {/* One consistent rank list is easier to scan on desktop and mobile. */}
+      {users.length > 0 && (
         <div
           className={cn(
-            "flex flex-col divide-y divide-white/5 rounded-xl border overflow-hidden mt-1",
+            "flex flex-col divide-y divide-white/5 overflow-hidden border-y",
             isGlass
-              ? "bg-surface-1/50 border-white/10"
-              : "bg-surface-1/30 border-white/5",
+              ? "border-white/10 bg-surface-1/30"
+              : "border-white/5 bg-black/20",
           )}
         >
-          {rest.map((u) => (
-            <div key={u.id} className="flex items-center gap-3 px-3.5 py-2.5 hover:bg-white/[0.02] transition-colors">
-              <span className="w-6 shrink-0 text-center text-xs font-bold tabular-nums text-text-3">
-                #{u.rank}
+          {users.map((u) => (
+            <div key={u.id} className={cn("flex items-center gap-3 px-2 py-3 transition-colors", yoxiumUser?.discordId === u.id && "bg-accent/[0.07]")}>
+              <span className={cn("w-8 shrink-0 text-center font-mono text-sm font-bold tabular-nums", u.rank === 1 ? "text-accent" : "text-text-3")}>
+                {String(u.rank).padStart(2, "0")}
               </span>
-              <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-surface-2 text-xs font-bold text-text-2 border border-white/10">
+              <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface-2 text-xs font-bold text-text-2">
                 {u.name.slice(0, 1).toUpperCase()}
               </div>
-              <div className="min-w-0 flex-1 flex items-center gap-2">
-                <span className="truncate text-xs sm:text-sm font-medium text-text-1">{u.name}</span>
+              <div className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium text-text-1">{u.name}</span>
                 {u.badge && (
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-text-3">
+                  <span className="text-[10px] text-text-3">
                     {u.badge}
                   </span>
                 )}
               </div>
-              <span className="shrink-0 text-xs font-semibold tabular-nums text-text-2">
+              <span className="shrink-0 text-sm font-semibold tabular-nums text-text-2">
                 {hours(u.seconds, isRu)}
               </span>
             </div>

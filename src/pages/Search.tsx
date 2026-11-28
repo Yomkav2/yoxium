@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Track } from "../lib/types";
 import { errorKey, ipc } from "../lib/ipc";
-import { useLocalMusic } from "../lib/localMusic";
 import { EmptyState, ErrorNote } from "../components/EmptyState";
 import { CenteredSpinner } from "../components/Spinner";
 import { TrackList } from "../components/TrackList";
@@ -17,7 +16,6 @@ const providers: { id: Provider; label: string }[] = [
   { id: "yandex", label: "search.yandex" }, { id: "soundcloud", label: "search.soundcloud" },
   { id: "spotify", label: "Spotify" }, { id: "deezer", label: "Deezer" },
   { id: "ytmusic", label: "YouTube Music" }, { id: "vk", label: "VK Музыка" },
-  { id: "local", label: "Local Files" },
 ];
 const RECENT_SEARCHES_KEY = "yoxium_recent_searches";
 
@@ -55,16 +53,10 @@ export function Search() {
       const lower = trimmed.toLocaleLowerCase();
       let matches: Track[];
       let more: boolean;
-      if (provider === "local") {
-        const local = useLocalMusic.getState().tracks.filter((track) => (field === "title" ? track.title : track.artist).toLocaleLowerCase().includes(lower));
-        more = local.length > (targetPage + 1) * 30;
-        matches = local.slice(targetPage * 30, (targetPage + 1) * 30);
-      } else {
-        const providerQuery = provider === "spotify" ? `${field === "title" ? "track" : "artist"}:${trimmed}` : trimmed;
-        const result = await ipc<Track[]>("search_tracks", { provider, query: providerQuery, limit: 30, page: targetPage });
-        more = result.length >= 30;
-        matches = result.filter((track) => (field === "title" ? track.title : track.artist).toLocaleLowerCase().includes(lower));
-      }
+      const providerQuery = provider === "spotify" ? `${field === "title" ? "track" : "artist"}:${trimmed}` : trimmed;
+      const result = await ipc<Track[]>("search_tracks", { provider, query: providerQuery, limit: 30, page: targetPage });
+      more = result.length >= 30;
+      matches = result.filter((track) => (field === "title" ? track.title : track.artist).toLocaleLowerCase().includes(lower));
       setTracks(matches);
       setHasMore(more);
       setPhase("ready");
@@ -82,7 +74,7 @@ export function Search() {
       <h1 className="mb-5 font-syncopate text-xl font-bold uppercase tracking-widest text-text-1">{t("nav.search")}</h1>
       <div className="mb-4 flex flex-wrap gap-x-5 gap-y-2" role="group" aria-label={t("search.chooseProvider", "Choose a service")}>
         {providers.map((item) => <button key={item.id} type="button" aria-pressed={provider === item.id} onClick={() => { setProvider(item.id); setTracks([]); setPhase("idle"); setPage(0); }} className={cn("flex h-9 items-center gap-2 border-b-2 px-1 text-xs transition-colors", provider === item.id ? "border-accent text-accent" : "border-transparent text-text-3 hover:text-text-1")}>
-          {item.id !== "local" && <ProviderBadge provider={item.id} className="h-4 w-4"/>}{item.id === "local" && <span className="text-[10px]">LOCAL</span>}{providerLabel(item)}
+          <ProviderBadge provider={item.id} className={item.id === "yandex" ? "h-6 w-6" : "h-4 w-4"}/>{providerLabel(item)}
         </button>)}
       </div>
       <div className="mb-3 flex items-center gap-5 text-xs">

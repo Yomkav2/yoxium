@@ -3,7 +3,7 @@ import { LocalTrackEditor } from "./components/LocalTrackEditor";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { HashRouter, Route, Routes } from "react-router";
-import { TriangleAlert, Upload } from "lucide-react";
+import { Heart, TriangleAlert, Upload } from "lucide-react";
 import { ContextMenu } from "./components/ContextMenu";
 import { CoverModal } from "./components/CoverModal";
 import { DynamicArtworkBackdrop } from "./components/DynamicArtworkBackdrop";
@@ -269,9 +269,20 @@ export default function App() {
   const glassBlur = useConfig((s) => s.config.glassBlur ?? 20);
   const sidebarPosition = useConfig((s) => s.config.sidebarPosition ?? "left");
   const playerPosition = useConfig(s => s.config.playerBarPosition ?? "bottom");
+  const account = useYoxiumAuth((s) => s.user);
+  const [intro, setIntro] = useState<"logo" | "wordmark" | "greeting" | "done">("logo");
   const customFontFamily = useConfig((s) => s.config.customFontFamily);
   const customFontSource = useConfig((s) => s.config.customFontSource);
   const fontSizeScale = useConfig((s) => s.config.fontSizeScale);
+
+  useEffect(() => {
+    if (isMini) { setIntro("done"); return; }
+    const steps: Array<["wordmark" | "greeting" | "done", number]> = isMobile
+      ? [["greeting", 80], ["done", 1150]]
+      : [["wordmark", 700], ["greeting", 1550], ["done", 2500]];
+    const timers = steps.map(([stage, delay]) => window.setTimeout(() => setIntro(stage), delay));
+    return () => timers.forEach(window.clearTimeout);
+  }, [isMobile, isMini]);
 
   // Portals (e.g. statistics tooltips) must inherit the same theme as the app.
   useEffect(() => {
@@ -378,6 +389,15 @@ export default function App() {
 
   return (
     <HashRouter>
+      {intro !== "done" && (
+        <div className="fixed inset-0 z-[200] grid place-items-center bg-black transition-opacity duration-500" aria-hidden>
+          <div className="flex flex-col items-center gap-5 px-6 text-center">
+            {!isMobile && intro === "logo" && <Heart aria-hidden fill="currentColor" strokeWidth={0} className="h-16 w-16 text-accent animate-[intro-heart_700ms_cubic-bezier(.2,.8,.2,1)_both]" />}
+            {!isMobile && intro === "wordmark" && <span className="font-syncopate text-3xl font-bold uppercase tracking-[0.28em] text-white animate-[intro-rise_600ms_ease-out_both]">YOXIUM</span>}
+            {intro === "greeting" && <span className="font-syncopate text-lg font-bold uppercase tracking-wider text-white animate-[intro-rise_600ms_ease-out_both]">{t("common.welcome", "Welcome")}, {account?.displayName || account?.username || t("common.friend", "friend")}</span>}
+          </div>
+        </div>
+      )}
       <CommunityLinks />
       <div
         className={cn(

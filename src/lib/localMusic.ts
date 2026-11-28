@@ -29,7 +29,7 @@ function browserDuration(src: string): Promise<number> {
 interface LocalMusicState {
   tracks: Track[];
   loading: boolean;
-  load: () => void;
+  load: () => Promise<void>;
   refreshDurations: () => Promise<void>;
   addTracks: (newTracks: Track[]) => void;
   removeTrack: (id: string) => void;
@@ -62,8 +62,21 @@ export const useLocalMusic = create<LocalMusicState>((set, get) => ({
   tracks: loadSavedTracks(),
   loading: false,
 
-  load: () => {
-    set({ tracks: loadSavedTracks() });
+  load: async () => {
+    const saved = loadSavedTracks();
+    set({ tracks: saved });
+    if (!inTauri) return;
+    try {
+      const persisted = await ipc<Track[]>("local_library_load");
+      if (persisted.length) {
+        saveTracks(persisted);
+        set({ tracks: persisted.map(localMetadata) });
+      } else if (saved.length) {
+        await ipc("local_library_save", { tracks: saved });
+      }
+    } catch {
+      // Keep the browser storage copy if native persistence is unavailable.
+    }
   },
 
   refreshDurations: async () => {
@@ -91,17 +104,20 @@ export const useLocalMusic = create<LocalMusicState>((set, get) => ({
     if (toAdd.length === 0) return;
     const merged = [...existing, ...toAdd];
     saveTracks(merged);
+    if (inTauri) void ipc("local_library_save", { tracks: merged }).catch(() => {});
     set({ tracks: merged });
   },
 
   removeTrack: (id) => {
     const next = get().tracks.filter((t) => t.id !== id);
     saveTracks(next);
+    if (inTauri) void ipc("local_library_save", { tracks: next }).catch(() => {});
     set({ tracks: next });
   },
 
   clearAll: () => {
     saveTracks([]);
+    if (inTauri) void ipc("local_library_save", { tracks: [] }).catch(() => {});
     set({ tracks: [] });
   },
 

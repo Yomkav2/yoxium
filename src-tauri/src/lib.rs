@@ -380,6 +380,8 @@ pub fn run() {
 			            commands::scan_local_audio_files,
 			            commands::local_audio_durations,
                             commands::import_local_audio,
+                            commands::local_library_load,
+                            commands::local_library_save,
                             commands::copy_track_title,
 			            commands::get_default_music_dir,
 			            commands::yoxium_android_login,
