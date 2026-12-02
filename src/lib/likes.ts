@@ -224,10 +224,13 @@ export const useLikes = create<LikesState>((set, get) => ({
         });
         try {
           await ipc("soundcloud_set_like", { trackId: track.id, like: !liked });
-        } catch {
+        } catch (error) {
           // Roll back on failure and explain why the button reverted.
           set({ scTracks, scSet });
-          useToast.getState().show(i18n.t("errors.scLikeFailed"));
+          const message = String(error).includes("soundcloud_like_blocked") || String(error).includes("403")
+            ? i18n.t("errors.scLikeBlocked")
+            : i18n.t("errors.scLikeFailed");
+          useToast.getState().show(message);
         }
         return;
       }

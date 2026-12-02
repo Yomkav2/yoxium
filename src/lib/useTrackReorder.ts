@@ -30,6 +30,7 @@ export function useTrackReorder(move?: (from: number, to: number) => void) {
       if (!move || e.button !== 0 || (e.target as HTMLElement).closest("button,a,input")) return;
       const row = (e.target as HTMLElement).closest<HTMLElement>("[data-reorder-index]");
       if (!row || !ref.current?.contains(row)) return;
+      if (row.querySelector("[data-track-drag-handle]") && !(e.target as HTMLElement).closest("[data-track-drag-handle]")) return;
       cancel();
       const from = Number(row.dataset.reorderIndex);
       gesture.current = { from, to: from, x: e.clientX, y: e.clientY, id: e.pointerId, active: false };

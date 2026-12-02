@@ -1162,77 +1162,62 @@ function YouTubeMusicCard() {
 
 function NetworkRoutingCard() {
   const { t } = useTranslation();
-  const toast = useToast((s) => s.show);
   const { config, update } = useConfig();
-  const [proxyInput, setProxyInput] = useState(config.proxyUrl || "");
-  const [proxySaved, setProxySaved] = useState(false);
+  const services = [
+    ["yandex", t("search.yandex", "Яндекс Музыка")],
+    ["soundcloud", "SoundCloud"],
+    ["spotify", "Spotify"],
+    ["deezer", "Deezer"],
+    ["ytmusic", "YouTube Music"],
+    ["vk", "VK Музыка"],
+  ] as const;
+  type Service = (typeof services)[number][0];
+  const getProxyDrafts = () => Object.fromEntries(services.map(([provider]) => [provider, config.serviceProxies?.[provider] ?? config.proxyUrl ?? ""])) as Record<Service, string>;
+  const [proxyInputs, setProxyInputs] = useState<Record<Service, string>>(getProxyDrafts);
+  const [restartOpen, setRestartOpen] = useState(false);
+  useEffect(() => { setProxyInputs(getProxyDrafts()); }, [config.serviceProxies, config.proxyUrl]);
 
-  useEffect(() => {
-    setProxyInput(config.proxyUrl || "");
-  }, [config.proxyUrl]);
-
-  const handleSaveProxy = () => {
-    const val = proxyInput.trim() || null;
-    update({ proxyUrl: val });
-    setProxySaved(true);
-    setTimeout(() => setProxySaved(false), 2000);
-    toast(t("settings.proxySaved", "Настройки сохранены (требуется перезапуск приложения для новых соединений)"));
+  const saveProxies = async (provider: Service, value: string) => {
+    const nextInputs = { ...proxyInputs, [provider]: value.trim() };
+    setProxyInputs(nextInputs);
+    const serviceProxies = Object.fromEntries(Object.entries(nextInputs).filter(([, proxy]) => proxy.length > 0)) as Record<Service, string>;
+    const nextConfig = { ...config, serviceProxies, proxyUrl: null };
+    update({ serviceProxies, proxyUrl: null });
+    try {
+      await ipc("save_config", { config: nextConfig });
+      setRestartOpen(true);
+    } catch {
+      useToast.getState().show(t("common.error", "Ошибка"));
+    }
   };
 
   return (
     <Card className="flex flex-col gap-4">
-      {/* Direct Yandex Connection Toggle */}
-      <div className="flex items-center justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-[13px] font-semibold text-text-1">
-            {t("settings.yandexDirect", "Прямое подключение для Яндекс Музыки")}
-          </p>
-          <p className="mt-0.5 text-[12px] text-text-3 leading-relaxed">
-            {t(
-              "settings.yandexDirectHint",
-              "Подключаться к Яндекс Музыке напрямую в обход системного VPN или прокси (позволяет слушать Яндекс Музыку и зарубежные сервисы одновременно)."
-            )}
-          </p>
-        </div>
-        <OpenCodeSwitch
-          on={config.yandexDirect === true}
-          onChange={(next) => update({ yandexDirect: next })}
-        />
+      <div className="flex items-center justify-between gap-4 border-b border-white/10 pb-3">
+        <p className="text-sm font-medium text-text-1">{t("settings.yandexDirect", "Прямое подключение для Яндекс Музыки")}</p>
+        <OpenCodeSwitch on={config.yandexDirect === true} onChange={(next) => update({ yandexDirect: next })} />
       </div>
-
-      <div className="h-px bg-white/5" />
-
-      {/* Proxy Server Input */}
-      <div className="flex flex-col gap-2">
-        <p className="text-[13px] font-semibold text-text-1">
-          {t("settings.proxyUrl", "Прокси-сервер для зарубежных сервисов")}
-        </p>
-        <p className="text-[12px] text-text-3 leading-relaxed">
-          {t(
-            "settings.proxyUrlHint",
-            "Опциональный HTTP / SOCKS5 прокси для SoundCloud, Deezer, Spotify, YouTube Music. Пример: http://127.0.0.1:10808 или socks5://127.0.0.1:10808"
-          )}
-        </p>
-        <div className="flex gap-2 pt-1">
-          <input
-            type="text"
-            value={proxyInput}
-            onChange={(e) => setProxyInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") handleSaveProxy();
-            }}
-            placeholder="http://127.0.0.1:10808..."
-            spellCheck={false}
-            className="h-10 flex-1 rounded-lg bg-surface-2 px-3.5 text-sm text-text-1 outline-none raised placeholder:text-text-3 focus:ring-1 focus:ring-white/15"
-          />
-          <button
-            onClick={handleSaveProxy}
-            className="h-10 shrink-0 rounded-lg bg-surface-3 px-5 text-sm font-semibold text-text-1 raised transition-colors hover:bg-elevated"
-          >
-            {proxySaved ? <Check size={15} className="text-emerald-400" /> : t("settings.save", "Сохранить")}
-          </button>
-        </div>
+      <p className="text-xs text-text-3">{t("settings.serviceProxyHint", "Прокси применяется после перезапуска приложения.")}</p>
+      <div className="flex flex-col divide-y divide-white/[0.06]">
+        {services.map(([provider, label]) => <div key={provider} className="grid grid-cols-[minmax(8rem,0.8fr)_minmax(0,1.4fr)] items-center gap-3 py-3 max-sm:grid-cols-1">
+          <div className="flex min-w-0 items-center gap-2.5"><ProviderBadge provider={provider} className="h-5 w-5"/><span className="truncate text-sm text-text-1">{label}</span></div>
+          <div className="flex min-w-0 items-center gap-2">
+            <input type="text" aria-label={`${label} proxy`} value={proxyInputs[provider]} onChange={(event) => setProxyInputs((state) => ({ ...state, [provider]: event.target.value }))} onKeyDown={(event) => { if (event.key === "Enter") void saveProxies(provider, proxyInputs[provider]); }} placeholder="http://127.0.0.1:8080" spellCheck={false} className="h-9 min-w-0 flex-1 border-b border-white/15 bg-transparent px-2 text-sm text-text-1 outline-none placeholder:text-text-3 focus:border-accent" />
+            <button type="button" onClick={() => void saveProxies(provider, proxyInputs[provider])} className="h-9 shrink-0 px-2 text-xs font-medium text-text-2 hover:text-text-1">{t("common.save", "Сохранить")}</button>
+            {proxyInputs[provider] && <button type="button" onClick={() => void saveProxies(provider, "")} className="grid h-8 w-8 shrink-0 place-items-center text-text-3 hover:text-text-1" title={t("settings.clearProxy", "Убрать прокси")} aria-label={`${t("settings.clearProxy", "Убрать прокси")} · ${label}`}><X size={15}/></button>}
+          </div>
+        </div>)}
       </div>
+      {restartOpen && <div className="fixed inset-0 z-[200] grid place-items-center bg-black/75 p-4" role="presentation">
+        <div role="dialog" aria-modal="true" aria-labelledby="proxy-restart-title" className="w-full max-w-md border border-white/10 bg-[#080808] p-5 shadow-2xl">
+          <h2 id="proxy-restart-title" className="text-base font-semibold text-text-1">{t("settings.proxyRestartTitle", "Перезапустить приложение?")}</h2>
+          <p className="mt-2 text-sm text-text-3">{t("settings.proxyRestartHint", "Прокси и новое подключение применятся после перезапуска.")}</p>
+          <div className="mt-5 flex justify-end gap-3">
+            <button type="button" onClick={() => setRestartOpen(false)} className="px-3 py-2 text-sm text-text-2 hover:text-text-1">{t("settings.restartLater", "Позже")}</button>
+            <button type="button" onClick={() => void ipc("restart_app").catch(() => {})} className="bg-accent px-3 py-2 text-sm font-semibold text-white">{t("settings.restartNow", "Перезапустить")}</button>
+          </div>
+        </div>
+      </div>}
     </Card>
   );
 }
@@ -2835,7 +2820,7 @@ export function Settings() {
             <Card className="flex flex-col gap-3">
               <div className="flex items-center gap-3">
                 <img
-                  src="http://83.143.112.6:3000/avatars/e03eebfc71406b96e1e63c1a71b93fb8f48b604af7e7888fc205b96bd69f8a68?size=512"
+                  src="https://imglink.cc/cdn/B_a3IBI7HJ.jpg"
                   alt="Yomka"
                   draggable={false}
                   className="h-10 w-10 rounded-full object-cover ring-2 ring-white/15"
@@ -2862,7 +2847,7 @@ export function Settings() {
           </SubSection>
           <SubSection title={t("settings.subTesters", "Testers")}>
             <Card className="flex flex-col gap-3">
-              <div className="flex items-center gap-3"><img src="http://83.143.112.6:3000/FluffyGit/shit/raw/branch/main/shiii/photo_2026-10-05_20-40-09.jpg" alt="Xira" draggable={false} className="h-10 w-10 rounded-full object-cover ring-2 ring-white/15"/><div className="min-w-0 flex-1"><p className="text-sm font-semibold text-text-1">Xira</p><p className="text-[12px] text-text-2">{t("about.testerRole", "Tester")}</p></div></div>
+              <div className="flex items-center gap-3"><img src="https://imglink.cc/cdn/pHDb9rdlqS.png" alt="Xira" draggable={false} className="h-10 w-10 rounded-full object-cover ring-2 ring-white/15"/><div className="min-w-0 flex-1"><p className="text-sm font-semibold text-text-1">Xira</p><p className="text-[12px] text-text-2">{t("about.testerRole", "Tester")}</p></div></div>
               <div className="flex items-center gap-3">
                 <img
                   src="https://i.ibb.co/JwVWTCmr/photo-2026-07-12-03-16-22.jpg"

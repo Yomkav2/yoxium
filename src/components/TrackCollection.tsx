@@ -25,11 +25,15 @@ export function TrackCollection({
   tracks,
   onPlay,
   albumId,
+  onReorder: onReorderTracks,
+  showLiked = false,
   hideViewSwitch = false,
 }: {
   tracks: Track[];
   onPlay?: (index: number) => void;
   albumId?: string | null;
+  onReorder?: (from: number, to: number) => void;
+  showLiked?: boolean;
   hideViewSwitch?: boolean;
 }) {
   const { t } = useTranslation();
@@ -64,7 +68,7 @@ export function TrackCollection({
   const toast = useToast((s) => s.show);
   const reorder = albumId ? (from: number, to: number) => {
     void useAlbums.getState().reorder(albumId, moveItem(tracks.map((_, i) => i), from, to)).catch(() => toast(t("common.error")));
-  } : undefined;
+  } : onReorderTracks;
   const { rootProps, rowProps } = useTrackReorder(reorder);
 
   const displayedGrid = tracks.length > 48 ? tracks.slice(0, gridLimit) : tracks;
@@ -76,7 +80,7 @@ export function TrackCollection({
         <>
           <div {...rootProps} ref={gridRef} className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-3">
             {displayedGrid.map((track, i) => (
-              <div key={`${track.provider}:${track.id}:${i}`} data-track-key={`${track.provider}:${track.id}`} tabIndex={-1} {...rowProps(i)}><TrackCard track={track} albumId={albumId} onPlay={() => play(i)} /></div>
+              <div key={`${track.provider}:${track.id}:${i}`} data-track-key={`${track.provider}:${track.id}`} tabIndex={-1} {...rowProps(i)}><TrackCard track={track} albumId={albumId} showLiked={showLiked} onPlay={() => play(i)} /></div>
             ))}
           </div>
           {gridLimit < tracks.length && (
@@ -84,7 +88,7 @@ export function TrackCollection({
           )}
         </>
       ) : (
-        <TrackList tracks={tracks} onPlay={onPlay} albumId={albumId} onReorder={reorder} />
+        <TrackList tracks={tracks} onPlay={onPlay} albumId={albumId} onReorder={reorder} showLiked={showLiked} />
       )}
     </div>
   );

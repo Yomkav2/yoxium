@@ -5,9 +5,6 @@ use serde_json::{json, Value};
 use std::sync::Arc;
 use tokio::sync::Mutex;
 
-const USER_AGENT: &str =
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
-
 #[derive(Clone)]
 pub struct SpotifyProvider {
     http: reqwest::Client,
@@ -19,12 +16,7 @@ pub struct SpotifyProvider {
 }
 
 impl SpotifyProvider {
-    pub fn new() -> Self {
-        let http = reqwest::Client::builder()
-            .user_agent(USER_AGENT)
-            .timeout(std::time::Duration::from_secs(20))
-            .build()
-            .expect("failed to build spotify reqwest client");
+    pub fn new(http: reqwest::Client) -> Self {
         Self {
             http,
             token: Arc::new(Mutex::new(None)),

@@ -1,10 +1,12 @@
-import { useRef, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useConfig } from "../lib/config";
 import { useToast } from "../lib/albums";
 import { cn } from "../lib/format";
 import { OpenCodeSwitch } from "./OpenCodeSwitch";
 import type { Track } from "../lib/types";
+import { ChevronDown, Heart } from "lucide-react";
+import { ProviderBadge } from "./ProviderBadge";
 
 const favoriteProviders: Track["provider"][] = ["yandex", "soundcloud", "spotify", "deezer", "ytmusic", "vk", "local"];
 const providerLabels: Record<Track["provider"], string> = {
@@ -16,15 +18,24 @@ export function FavoriteOpenSettings() {
   const { t } = useTranslation();
   const config = useConfig((s) => s.config);
   const update = useConfig((s) => s.update);
+  const [open, setOpen] = useState(false);
+  const selected = config.likedDefaultProvider ?? "auto";
+  const selectedLabel = selected === "auto" ? t("settings.likedOpenAuto", "Автоматически") : providerLabels[selected];
   return <CardLike>
     <div>
       <p className="text-sm font-medium text-text-1">{t("settings.likedOpenService", "Сервис для любимых треков")}</p>
       <p className="mt-1 text-xs text-text-3">{t("settings.likedOpenServiceHint", "Автоматически откроется последний выбранный сервис или сервис с наибольшим числом треков.")}</p>
     </div>
-    <select aria-label={t("settings.likedOpenService", "Сервис для любимых треков")} value={config.likedDefaultProvider ?? "auto"} onChange={(event) => update({ likedDefaultProvider: event.target.value as NonNullable<typeof config.likedDefaultProvider> })} className="min-w-48 border border-white/10 bg-black px-3 py-2 text-sm text-text-1">
-      <option value="auto">{t("settings.likedOpenAuto", "Автоматически")}</option>
-      {favoriteProviders.map((provider) => <option key={provider} value={provider}>{providerLabels[provider]}</option>)}
-    </select>
+    <div className="relative w-full sm:w-64">
+      <button type="button" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((value) => !value)} className="flex h-10 w-full items-center gap-2.5 border-b border-white/15 px-2 text-left text-sm text-text-1 hover:border-white/30">
+        {selected === "auto" ? <Heart size={16} className="text-accent"/> : <ProviderBadge provider={selected} className="h-5 w-5"/>}
+        <span className="min-w-0 flex-1 truncate">{selectedLabel}</span><ChevronDown size={15} className={`text-text-3 transition-transform ${open ? "rotate-180" : ""}`}/>
+      </button>
+      {open && <div role="listbox" aria-label={t("settings.likedOpenService", "Сервис для любимых треков")} className="absolute right-0 top-full z-40 mt-1 max-h-72 w-full overflow-y-auto border border-white/10 bg-[#080808] p-1 shadow-2xl">
+        <button type="button" role="option" aria-selected={selected === "auto"} onClick={() => { update({ likedDefaultProvider: "auto" }); setOpen(false); }} className="flex w-full items-center gap-2.5 px-2.5 py-2 text-left text-sm text-text-2 hover:bg-white/[0.04] hover:text-text-1"><Heart size={16} className="h-5 w-5 shrink-0 text-accent"/>{t("settings.likedOpenAuto", "Автоматически")}</button>
+        {favoriteProviders.map((provider) => <button type="button" role="option" aria-selected={selected === provider} key={provider} onClick={() => { update({ likedDefaultProvider: provider }); setOpen(false); }} className="flex w-full items-center gap-2.5 px-2.5 py-2 text-left text-sm text-text-2 hover:bg-white/[0.04] hover:text-text-1"><ProviderBadge provider={provider} className="h-5 w-5"/>{providerLabels[provider]}</button>)}
+      </div>}
+    </div>
   </CardLike>;
 }
 
@@ -159,7 +170,7 @@ export function ZenAppearanceSettings() {
           </div>
           <span className="text-lg font-semibold text-text-2" aria-hidden="true">Aa</span>
         </div>
-        <input type="range" min={14} max={40} step={1} value={config.zenLyricsFontSize ?? 24} aria-label={t("settings.zenLyricsFontSize", "Размер текста лирики")} onChange={(event) => update({ zenLyricsFontSize: Number(event.target.value) })} className="w-full accent-accent" />
+        <input type="range" min={14} max={40} step={1} value={config.zenLyricsFontSize ?? 24} aria-label={t("settings.zenLyricsFontSize", "Размер текста лирики")} onChange={(event) => update({ zenLyricsFontSize: Number(event.target.value) })} className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-surface-3 accent-accent" />
       </div>
       <div className="flex items-center justify-between gap-4">
         <div>

@@ -273,6 +273,7 @@ export interface AppConfig {
   downloadDir?: string | null;
   yandexDirect?: boolean;
   proxyUrl?: string | null;
+  serviceProxies?: Partial<Record<"yandex" | "soundcloud" | "spotify" | "deezer" | "ytmusic" | "vk", string>>;
 }
 
 export interface YoxiumAccount {

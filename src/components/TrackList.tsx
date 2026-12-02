@@ -1,6 +1,6 @@
 import { useLocalTrack } from "../lib/localTrackMetadata";
 import { memo, useEffect, useRef, useState } from "react";
-import { MoreVertical, Pause, Play } from "lucide-react";
+import { GripVertical, Heart, MoreVertical, Pause, Play } from "lucide-react";
 import { cn, fmtTime, formatReleaseDate } from "../lib/format";
 import { usePlayer } from "../lib/player";
 import { useIsMobile } from "../lib/useIsMobile";
@@ -11,6 +11,7 @@ import { useTrackReveal } from "../lib/useTrackReveal";
 import { useTrackReorder } from "../lib/useTrackReorder";
 import { ArtistLinks } from "./ArtistLinks";
 import { CopyTrackTitleButton } from "./CopyTrackTitleButton";
+import { useLikes } from "../lib/likes";
 
 interface TrackRowProps {
   track: Track;
@@ -21,13 +22,16 @@ interface TrackRowProps {
   onPlay: () => void;
   onContextMenu?: (e: React.MouseEvent) => void;
   compact?: boolean;
+  reorderable?: boolean;
+  showLiked?: boolean;
 }
 
 export const TrackRow = memo(
-  function TrackRow({ track: originalTrack, index, isCurrent, isPlaying, onPlay, onContextMenu, compact = false }: TrackRowProps) {
+  function TrackRow({ track: originalTrack, index, isCurrent, isPlaying, onPlay, onContextMenu, compact = false, reorderable = false, showLiked = false }: TrackRowProps) {
     const track = useLocalTrack(originalTrack);
     const isMobile = useIsMobile();
     const showPause = isCurrent && isPlaying;
+    const liked = useLikes((state) => showLiked && state.isLiked(track));
 
     const handleClick = () => {
       if (isCurrent) {
@@ -58,8 +62,8 @@ export const TrackRow = memo(
           isCurrent && "bg-surface-2",
         )}
       >
-        <span className="relative grid h-8 w-6 place-items-center">
-          {showPause ? (
+        <span data-track-drag-handle={reorderable ? "" : undefined} title={reorderable ? "Hold and drag to reorder" : undefined} className={cn("relative grid h-8 w-6 place-items-center", reorderable && "cursor-grab active:cursor-grabbing touch-none text-text-3 hover:text-text-1")}>
+          {reorderable ? <GripVertical size={16} strokeWidth={1.8} aria-hidden /> : showPause ? (
             <>
               <Pause size={14} className="col-start-1 row-start-1 text-text-1 opacity-0 group-hover:opacity-100 transition-opacity duration-75" />
               <span className="col-start-1 row-start-1 flex h-3.5 items-end gap-[2px] opacity-100 group-hover:opacity-0 transition-opacity duration-75" aria-hidden>
@@ -102,6 +106,7 @@ export const TrackRow = memo(
       </span>
 
       <span className="text-right text-[13px] tabular-nums text-text-2 flex items-center justify-end gap-2 pr-1">
+        {liked && <Heart size={13} fill="currentColor" className="shrink-0 text-accent" aria-label="Liked" />}
         {track.releaseDate && (
           <span className="text-xs text-text-3 tabular-nums hidden md:inline" title={track.releaseDate}>
             {formatReleaseDate(track.releaseDate)}
@@ -142,13 +147,14 @@ interface TrackListProps {
   albumId?: string | null;
   onReorder?: (from: number, to: number) => void;
   compact?: boolean;
+  showLiked?: boolean;
 }
 
 /**
  * Renders rows and starts playback as one queue on click.
  * Pass `onPlay` to override (e.g. shuffled contexts).
  */
-export function TrackList({ tracks, isPlaying, onPlay, albumId, onReorder, compact = false }: TrackListProps) {
+export function TrackList({ tracks, isPlaying, onPlay, albumId, onReorder, compact = false, showLiked = false }: TrackListProps) {
   const current = usePlayer((s) => {
     const t = s.queue[s.order[s.orderPos]];
     return t ? `${t.provider}:${t.id}` : null;
@@ -194,6 +200,8 @@ export function TrackList({ tracks, isPlaying, onPlay, albumId, onReorder, compa
           onPlay={() => (onPlay ? onPlay(i) : usePlayer.getState().playQueue(tracks, i))}
           compact={compact}
           onContextMenu={albumId ? (e) => showTrackMenu(track, e.clientX, e.clientY, albumId) : undefined}
+          reorderable={Boolean(onReorder)}
+          showLiked={showLiked}
         />
         </div>
       ))}

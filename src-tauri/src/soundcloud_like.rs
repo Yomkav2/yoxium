@@ -49,6 +49,11 @@ pub async fn set_like(
         if last.is_success() {
             return Ok(());
         }
+        // A 403 is an explicit service-side refusal (often a Cloudflare
+        // challenge). Retrying private web routes cannot safely solve it.
+        if last == StatusCode::FORBIDDEN {
+            return Err("soundcloud_like_blocked".into());
+        }
         if ![
             StatusCode::UNAUTHORIZED,
             StatusCode::FORBIDDEN,

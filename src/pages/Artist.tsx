@@ -212,6 +212,7 @@ export function ArtistPage() {
         {artist.topTracks.length > 0 ? (
           <TrackCollection
             tracks={artist.topTracks}
+            showLiked
             onPlay={(idx) => playQueue(artist.topTracks, idx, `${artist.name} — Popular`)}
           />
         ) : (
@@ -280,6 +281,7 @@ export function ArtistPage() {
 
           <TrackCollection
             tracks={chronologicalTracks}
+            showLiked
             onPlay={(idx) =>
               playQueue(chronologicalTracks, idx, `${artist.name} — All Tracks`)
             }

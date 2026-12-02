@@ -58,10 +58,41 @@ pub struct AppState {
     pub stats: Mutex<models::ListenStats>,
     pub recent: Mutex<Vec<models::Track>>,
     pub shared_playlists: Mutex<Vec<models::PlaylistDetail>>,
+    pub playlist_orders: Mutex<std::collections::HashMap<String, Vec<String>>>,
     pub albums: Mutex<Vec<models::Album>>,
     pub album_sync_gate: tokio::sync::Mutex<()>,
     /// Flag indicating the app is explicitly terminating (prevents prevent_close hang).
     pub is_quitting: std::sync::atomic::AtomicBool,
+}
+
+/// Build a provider HTTP client with that provider's configured proxy.
+pub fn provider_http(config: &models::Config, provider: &str) -> reqwest::Client {
+    let proxy = config.service_proxies.get(provider)
+        .filter(|value| !value.trim().is_empty())
+        .or_else(|| config.proxy_url.as_ref().filter(|value| !value.trim().is_empty()));
+    let mut builder = reqwest::Client::builder()
+        .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36")
+        .connect_timeout(std::time::Duration::from_secs(10))
+        .timeout(std::time::Duration::from_secs(25));
+    if let Some(proxy) = proxy {
+        if let Ok(proxy) = reqwest::Proxy::all(proxy) {
+            builder = builder.proxy(proxy);
+        }
+    }
+    builder.build().expect("failed to build provider HTTP client")
+}
+
+pub fn yandex_http(config: &models::Config) -> reqwest::Client {
+    if config.yandex_direct {
+        reqwest::Client::builder()
+            .no_proxy()
+            .connect_timeout(std::time::Duration::from_secs(10))
+            .timeout(std::time::Duration::from_secs(25))
+            .build()
+            .unwrap_or_else(|_| provider_http(config, "yandex"))
+    } else {
+        provider_http(config, "yandex")
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -107,29 +138,9 @@ pub fn run() {
                 });
             }
             let cfg = config::load(app.handle());
-            let mut http_builder = reqwest::Client::builder()
-                .connect_timeout(std::time::Duration::from_secs(10))
-                .timeout(std::time::Duration::from_secs(25));
-
-            if let Some(ref proxy) = cfg.proxy_url.as_deref().filter(|s| !s.trim().is_empty()) {
-                if let Ok(p) = reqwest::Proxy::all(*proxy) {
-                    http_builder = http_builder.proxy(p);
-                }
-            }
-            let http = http_builder
-                .build()
-                .expect("failed to build http client");
-
-            let ya_http = if cfg.yandex_direct {
-                reqwest::Client::builder()
-                    .no_proxy()
-                    .connect_timeout(std::time::Duration::from_secs(10))
-                    .timeout(std::time::Duration::from_secs(25))
-                    .build()
-                    .unwrap_or_else(|_| http.clone())
-            } else {
-                http.clone()
-            };
+            // Keep app/community traffic direct; each music service gets its own client.
+            let http = provider_http(&models::Config::default(), "");
+            let ya_http = yandex_http(&cfg);
 
             let download_http = reqwest::Client::builder()
                 .connect_timeout(std::time::Duration::from_secs(10))
@@ -153,13 +164,13 @@ pub fn run() {
                 .app_cache_dir()
                 .ok()
                 .map(|dir| dir.join("sc_tracks"));
-            let sc = SoundCloud::with_tracks_cache(http.clone(), sc_cache, sc_tracks_cache);
+            let sc = SoundCloud::with_tracks_cache(provider_http(&cfg, "soundcloud"), sc_cache, sc_tracks_cache);
             let ya = cfg
                 .yandex_token
                 .clone()
                 .map(|token| Yandex::new(ya_http, token));
 
-            let spotify = providers::spotify::SpotifyProvider::new();
+            let spotify = providers::spotify::SpotifyProvider::new(provider_http(&cfg, "spotify"));
             if cfg.spotify_token.is_some() {
                 let sp = spotify.clone_ref();
                 let tok = cfg.spotify_token.clone();
@@ -178,9 +189,9 @@ pub fn run() {
                 });
             }
 
-            let deezer = providers::deezer::DeezerProvider::new(http.clone(), cfg.deezer_arl.clone());
-            let ytmusic = providers::ytmusic::YouTubeMusicProvider::new(http.clone(), cfg.ytmusic_cookie.clone());
-            let vk = providers::vk::VkProvider::new(http.clone(), cfg.vk_token.clone(), cfg.vk_user_id);
+            let deezer = providers::deezer::DeezerProvider::new(provider_http(&cfg, "deezer"), cfg.deezer_arl.clone());
+            let ytmusic = providers::ytmusic::YouTubeMusicProvider::new(provider_http(&cfg, "ytmusic"), cfg.ytmusic_cookie.clone());
+            let vk = providers::vk::VkProvider::new(provider_http(&cfg, "vk"), cfg.vk_token.clone(), cfg.vk_user_id);
 
             let cover_cache = Arc::new(rpc_covers::CoverCache::new(app.path().app_data_dir().ok()));
 
@@ -205,6 +216,7 @@ pub fn run() {
                 .unwrap_or_default()),
                 recent: Mutex::new(config::load_json(app.handle(), "recent_tracks.json").unwrap_or_default()),
                 shared_playlists: Mutex::new(config::load_json(app.handle(), "shared_playlists.json").unwrap_or_default()),
+                playlist_orders: Mutex::new(config::load_json(app.handle(), "playlist_orders.json").unwrap_or_default()),
                 albums: Mutex::new(config::load_json(app.handle(), "albums.json").unwrap_or_default()),
                 album_sync_gate: tokio::sync::Mutex::new(()),
                 is_quitting: std::sync::atomic::AtomicBool::new(false),
@@ -295,6 +307,7 @@ pub fn run() {
             community::community_sync,
             community::community_leaderboard,
             commands::get_config,
+            commands::restart_app,
             commands::save_config,
             commands::search_tracks,
             commands::resolve_stream,
@@ -303,6 +316,7 @@ pub fn run() {
 			            commands::provider_playlists,
             commands::get_liked,
             commands::get_playlist,
+            commands::playlist_reorder_tracks,
             commands::yandex_status,
             commands::yandex_login,
             commands::yandex_logout,

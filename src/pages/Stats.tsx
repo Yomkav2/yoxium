@@ -578,6 +578,8 @@ interface LeaderboardUser {
   name: string;
   seconds: number;
   badge?: string | null;
+  avatar?: string | null;
+  avatarUrl?: string | null;
 }
 
 function LeaderboardWidget({
@@ -673,12 +675,10 @@ function LeaderboardWidget({
               <span className={cn("w-8 shrink-0 text-center font-mono text-sm font-bold tabular-nums", u.rank === 1 ? "text-accent" : "text-text-3")}>
                 {String(u.rank).padStart(2, "0")}
               </span>
-              <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface-2 text-xs font-bold text-text-2">
-                {u.name.slice(0, 1).toUpperCase()}
-              </div>
+              {(u.avatarUrl || u.avatar) ? <img src={u.avatarUrl || u.avatar || ""} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" loading="lazy"/> : <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface-2 text-xs font-bold text-text-2">{u.name.slice(0, 1).toUpperCase()}</div>}
               <div className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium text-text-1">{u.name}</span>
-                {u.badge && (
+                {u.badge && !/premium/i.test(u.badge) && (
                   <span className="text-[10px] text-text-3">
                     {u.badge}
                   </span>
@@ -712,6 +712,8 @@ export function Stats() {
   const isRu = i18n.language === "ru";
   const [stats, setStats] = useState<ListenStats | null>(null);
   const isGlass = useConfig((s) => s.config.bgStyle === "glass");
+  const user = useYoxiumAuth((s) => s.user);
+  const [trackView, setTrackView] = useState<"top" | "all">("top");
 
   useEffect(() => {
     void ipc<ListenStats>("stats_get")
@@ -724,47 +726,27 @@ export function Stats() {
   const totalSeconds = listeningTotal(stats);
   const totalHours = (totalSeconds / 3600).toFixed(1);
 
-  const topTracks = Object.entries(stats.tracks)
-    .sort(([, a], [, b]) => b.seconds - a.seconds)
-    .slice(0, 8);
+  const allTracks = Object.entries(stats.tracks).sort(([, a], [, b]) => b.seconds - a.seconds);
+  const topTracks = trackView === "top" ? allTracks.slice(0, 8) : allTracks;
 
   const topContexts = listeningSources(stats);
 
   return (
-    <div className="flex flex-col gap-8 p-4 sm:p-6 fade-in max-w-5xl">
-      <header className="flex flex-col gap-2">
-        <h1 className="font-syncopate text-2xl md:text-3xl font-extrabold uppercase tracking-wider text-text-1">
-          {t("stats.title")}
-        </h1>
-        <p className="flex items-center gap-2 text-sm text-text-2">
-          {t("stats.totalHours")}:{" "}
-          <span className="font-bold tabular-nums text-text-1">
-            {totalHours} {isRu ? "ч" : "h"}
-          </span>
-        </p>
+    <div className="flex flex-col gap-6 p-4 sm:p-6 fade-in max-w-7xl">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(21rem,0.8fr)]">
+      <div className="flex flex-col gap-5">
+      <header className={cn("flex items-center gap-4 border p-4", isGlass ? "border-white/15 bg-surface-1/75" : "border-white/10 bg-black")}>
+        {user?.avatar ? <img src={user.avatar} alt="" className="h-16 w-16 rounded-full object-cover"/> : <div className="grid h-16 w-16 place-items-center rounded-full bg-surface-2 text-xl font-bold text-text-2">{(user?.displayName || user?.username || "?").slice(0, 1).toUpperCase()}</div>}
+        <div className="min-w-0"><h1 className="truncate font-syncopate text-xl font-extrabold uppercase tracking-wider text-text-1">{user?.displayName || user?.username || t("stats.title")}</h1><p className="mt-1 text-sm text-text-3">{user?.username ? `@${user.username}` : t("stats.title")}</p><p className="mt-2 text-sm text-text-2">{t("stats.totalHours")}: <span className="font-bold tabular-nums text-text-1">{totalHours} {isRu ? "ч" : "h"}</span></p></div>
       </header>
-
-      {/* Listening grid widget */}
-      <section className="flex flex-col gap-4">
-        <SectionTitle>{t("stats.grid")}</SectionTitle>
-        <ListeningActivityWidget days={stats.days} isGlass={isGlass} />
-      </section>
-
-      {/* Top sources (Circular Donut diagram) */}
-      {topContexts.length > 0 && (
-        <section className="flex flex-col gap-4">
-          <SectionTitle>{t("stats.topSources")}</SectionTitle>
-          <ListeningSourcesDonut stats={stats} isGlass={isGlass} />
-        </section>
-      )}
-
-      {/* Top tracks */}
-      {topTracks.length > 0 && (
-        <section className="flex flex-col gap-4">
-          <SectionTitle>{t("stats.topTracks")}</SectionTitle>
-          <div
+      <section className="flex flex-col gap-4"><SectionTitle>{t("stats.grid")}</SectionTitle><ListeningActivityWidget days={stats.days} isGlass={isGlass} /></section>
+      {topContexts.length > 0 && <section className="flex flex-col gap-4"><SectionTitle>{t("stats.topSources")}</SectionTitle><ListeningSourcesDonut stats={stats} isGlass={isGlass} /></section>}
+      </div>
+      <section className="flex min-h-0 flex-col gap-4">
+        <div className="flex items-center justify-between gap-3"><SectionTitle>{t("stats.topTracks")}</SectionTitle><div className="flex shrink-0 gap-1 text-xs"><button type="button" onClick={() => setTrackView("top")} className={cn("px-2.5 py-1.5", trackView === "top" ? "bg-white/[0.08] text-text-1" : "text-text-3 hover:text-text-1")}>{t("stats.topTracks", "Топ")}</button><button type="button" onClick={() => setTrackView("all")} className={cn("px-2.5 py-1.5", trackView === "all" ? "bg-white/[0.08] text-text-1" : "text-text-3 hover:text-text-1")}>{t("stats.allTracks", "Все")}</button></div></div>
+        {topTracks.length > 0 ? <div
             className={cn(
-              "flex flex-col divide-y divide-white/5 overflow-hidden rounded-2xl border p-2 shadow-2xl",
+              "flex max-h-[42rem] flex-col divide-y divide-white/5 overflow-y-auto border p-2 shadow-2xl",
               isGlass
                 ? "bg-surface-1/75 backdrop-blur-xl border-white/15"
                 : "bg-black border-white/10",
@@ -785,9 +767,9 @@ export function Stats() {
                 </span>
               </div>
             ))}
-          </div>
-        </section>
-      )}
+          </div> : <p className="text-sm text-text-3">{t("stats.empty")}</p>}
+      </section>
+      </div>
 
       {/* Leaderboard Section (Placed at the very bottom) */}
       <section className="flex flex-col gap-4">

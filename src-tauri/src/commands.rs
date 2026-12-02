@@ -28,18 +28,14 @@ pub fn get_config(state: State<'_, AppState>) -> Config {
     state.config.lock().unwrap().clone()
 }
 
+#[tauri::command]
+pub fn restart_app(app: AppHandle) {
+    app.request_restart();
+}
+
 fn yandex_client(state: &AppState) -> reqwest::Client {
     let cfg = state.config.lock().unwrap();
-    if cfg.yandex_direct {
-        reqwest::Client::builder()
-            .no_proxy()
-            .connect_timeout(std::time::Duration::from_secs(10))
-            .timeout(std::time::Duration::from_secs(25))
-            .build()
-            .unwrap_or_else(|_| state.http.clone())
-    } else {
-        state.http.clone()
-    }
+    crate::yandex_http(&cfg)
 }
 
 #[tauri::command]
@@ -69,16 +65,7 @@ pub fn save_config(app: AppHandle, state: State<'_, AppState>, config: Config) -
     let direct_changed = merged.yandex_direct != guard.yandex_direct;
     if direct_changed {
         if let Some(token) = guard.yandex_token.clone() {
-            let ya_http = if merged.yandex_direct {
-                reqwest::Client::builder()
-                    .no_proxy()
-                    .connect_timeout(std::time::Duration::from_secs(10))
-                    .timeout(std::time::Duration::from_secs(25))
-                    .build()
-                    .unwrap_or_else(|_| state.http.clone())
-            } else {
-                state.http.clone()
-            };
+            let ya_http = crate::yandex_http(&merged);
             *state.ya.lock().unwrap() = Some(Yandex::new(ya_http, token));
         }
     }
@@ -433,7 +420,7 @@ pub async fn get_playlist(
     provider: String,
     id: String,
 ) -> Result<PlaylistDetail, String> {
-    match provider.as_str() {
+    let mut detail = match provider.as_str() {
         "local" => state.shared_playlists.lock().unwrap().iter().find(|p| p.meta.id == id).cloned().ok_or_else(|| "share_not_found".into()),
         "yandex" => {
             let ya = connected_yandex(&state)?;
@@ -459,7 +446,43 @@ pub async fn get_playlist(
         "ytmusic" => state.ytmusic.playlist(&id).await,
         "vk" => state.vk.playlist(&id).await,
         other => Err(format!("unknown provider: {other}")),
+    }?;
+    let key = format!("{provider}:{id}");
+    if let Some(order) = state.playlist_orders.lock().unwrap().get(&key).cloned() {
+        let mut remaining: std::collections::HashMap<String, Track> = detail.tracks.into_iter()
+            .map(|track| (format!("{}:{}", track.provider, track.id), track))
+            .collect();
+        let mut tracks = Vec::with_capacity(remaining.len());
+        for track_key in order {
+            if let Some(track) = remaining.remove(&track_key) { tracks.push(track); }
+        }
+        tracks.extend(remaining.into_values());
+        detail.tracks = tracks;
     }
+    Ok(detail)
+}
+
+#[tauri::command]
+pub fn playlist_reorder_tracks(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    provider: String,
+    id: String,
+    track_keys: Vec<String>,
+) -> Result<(), String> {
+    if !matches!(provider.as_str(), "local" | "yandex" | "soundcloud" | "spotify" | "deezer" | "ytmusic" | "vk")
+        || id.is_empty() || id.len() > 512 || track_keys.len() > 100_000
+    {
+        return Err("invalid_playlist_order".into());
+    }
+    let unique: std::collections::HashSet<&str> = track_keys.iter().map(String::as_str).collect();
+    if unique.len() != track_keys.len() || track_keys.iter().any(|key| key.len() > 1024) {
+        return Err("invalid_playlist_order".into());
+    }
+    let key = format!("{provider}:{id}");
+    let mut orders = state.playlist_orders.lock().unwrap();
+    orders.insert(key, track_keys);
+    config::save_json(&app, "playlist_orders.json", &*orders)
 }
 
 #[tauri::command]

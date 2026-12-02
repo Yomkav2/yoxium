@@ -387,6 +387,14 @@ pub struct Config {
     pub zen_custom_background: Option<String>,
     pub zen_lyrics_position: String,
     pub zen_progressive_lyrics: bool,
+    #[serde(default = "default_zen_lyrics_font_size")]
+    pub zen_lyrics_font_size: u8,
+    #[serde(default = "default_liked_provider")]
+    pub liked_default_provider: String,
+    #[serde(default = "default_true")]
+    pub liked_nav_collapsed: bool,
+    #[serde(default = "default_true")]
+    pub playlists_nav_collapsed: bool,
     pub player_bar_position: String,
     pub player_bar_x: Option<f32>,
     pub player_bar_y: Option<f32>,
@@ -567,11 +575,17 @@ pub struct Config {
     /// Optional custom HTTP / SOCKS5 proxy URL for external services (Deezer, SoundCloud, Spotify, YouTube Music)
     #[serde(default)]
     pub proxy_url: Option<String>,
+    /// Per-provider proxy URLs. Missing entries inherit the legacy proxy_url.
+    #[serde(default)]
+    pub service_proxies: std::collections::HashMap<String, String>,
 }
 
 fn default_true() -> bool {
     true
 }
+
+fn default_zen_lyrics_font_size() -> u8 { 24 }
+fn default_liked_provider() -> String { "auto".into() }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -598,6 +612,10 @@ impl Default for Config {
             zen_custom_background: None,
             zen_lyrics_position: "left".into(),
             zen_progressive_lyrics: false,
+            zen_lyrics_font_size: 24,
+            liked_default_provider: "auto".into(),
+            liked_nav_collapsed: true,
+            playlists_nav_collapsed: true,
             player_bar_position: "bottom".into(),
             player_bar_x: None,
             player_bar_y: None,
@@ -681,6 +699,7 @@ impl Default for Config {
             download_dir: None,
             yandex_direct: false,
             proxy_url: None,
+            service_proxies: Default::default(),
         }
     }
 }

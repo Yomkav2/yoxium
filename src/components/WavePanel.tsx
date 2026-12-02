@@ -44,6 +44,7 @@ export function WavePanel({ part = "both", modes, fullWidth = false }: { part?: 
       {track && isWave ? <div className="mt-5 flex min-w-0 max-w-full items-center justify-center gap-2 text-sm sm:text-base">
         <ProviderBadge provider={track.provider} className="h-4 w-4" />
         <span className="max-w-[min(68vw,34rem)] truncate font-medium text-text-1">{track.title}<span className="text-text-3"> · {track.artist}</span></span>
+        {liked && <Heart size={14} fill="currentColor" className="shrink-0 text-accent" aria-label={t("menu.unlike", "Liked")} />}
         <CopyTrackTitleButton track={track} alwaysVisible />
       </div> : null}
       <div className="mt-6 grid w-full max-w-3xl grid-cols-[1fr_auto_1fr] items-center">

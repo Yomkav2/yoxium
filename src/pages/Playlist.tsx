@@ -12,6 +12,7 @@ import { EmptyState, ErrorNote } from "../components/EmptyState";
 import { CenteredSpinner } from "../components/Spinner";
 import { TrackCollection } from "../components/TrackCollection";
 import { communityError, useSharedPlaylists } from "../lib/community";
+import { moveItem } from "../lib/useTrackReorder";
 
 export function PlaylistPage() {
   const { t } = useTranslation();
@@ -83,6 +84,14 @@ export function PlaylistPage() {
     }
     return list;
   }, [detail, searchQuery, sortField, sortAsc]);
+
+  const reorderPlaylist = (from: number, to: number) => {
+    if (!detail || searchQuery.trim() || sortField !== "default") return;
+    const tracks = moveItem(detail.tracks, from, to);
+    setDetail({ ...detail, tracks });
+    void ipc("playlist_reorder_tracks", { provider, id, trackKeys: tracks.map((track) => `${track.provider}:${track.id}`) })
+      .catch(() => { toast(t("common.error")); void load(); });
+  };
 
   if (phase === "loading") return <CenteredSpinner />;
   if (phase === "error") {
@@ -228,7 +237,7 @@ export function PlaylistPage() {
         </div>
       )}
 
-      <TrackCollection tracks={processedTracks} />
+      <TrackCollection tracks={processedTracks} onReorder={!searchQuery.trim() && sortField === "default" ? reorderPlaylist : undefined} />
     </div>
   );
 }

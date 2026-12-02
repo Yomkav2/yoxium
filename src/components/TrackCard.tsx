@@ -1,6 +1,6 @@
 import { useLocalTrack } from "../lib/localTrackMetadata";
 import { memo } from "react";
-import { Pause, Play } from "lucide-react";
+import { Heart, Pause, Play } from "lucide-react";
 import type { Track } from "../lib/types";
 import { showTrackMenu } from "./ContextMenu";
 import { Cover } from "./Cover";
@@ -9,22 +9,25 @@ import { ArtistLinks } from "./ArtistLinks";
 import { usePlayer } from "../lib/player";
 import { formatReleaseDate } from "../lib/format";
 import { CopyTrackTitleButton } from "./CopyTrackTitleButton";
+import { useLikes } from "../lib/likes";
 
 interface TrackCardProps {
   track: Track;
   onPlay: () => void;
   albumId?: string|null;
+  showLiked?: boolean;
 }
 
 /** Square cover card (grid view); right-click opens the track menu. */
 export const TrackCard = memo(
-  function TrackCard({ track: originalTrack, onPlay, albumId }: TrackCardProps) {
+  function TrackCard({ track: originalTrack, onPlay, albumId, showLiked = false }: TrackCardProps) {
     const track = useLocalTrack(originalTrack);
     const current = usePlayer((s) => {
       const t = s.queue[s.order[s.orderPos]];
       return t ? `${t.provider}:${t.id}` : null;
     });
     const playing = usePlayer((s) => s.playing);
+    const liked = useLikes((s) => showLiked && s.isLiked(track));
     const isCurrent = current === `${track.provider}:${track.id}`;
     const showPause = isCurrent && playing;
 
@@ -55,6 +58,7 @@ export const TrackCard = memo(
       >
         <div className="relative">
           <Cover src={track.cover} rounded="rounded-lg" track={track} onContextMenu={e=>{e.preventDefault();e.stopPropagation();showTrackMenu(track,e.clientX,e.clientY,albumId);}} className="aspect-square h-auto w-full" />
+          {liked && <Heart size={17} fill="currentColor" className="absolute bottom-2 left-2 z-10 text-accent drop-shadow" aria-label="Liked" />}
           <ProviderBadge
             provider={track.provider}
             className="absolute top-2 left-2 z-10 bg-black/75 shadow-sm"
