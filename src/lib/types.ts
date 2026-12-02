@@ -250,9 +250,13 @@ export interface AppConfig {
   weatherIntensity?: number;
   weatherProfiles?: Partial<Record<"rain" | "snow" | "leaves", { color?: string; size?: number; width?: number; speed?: number }>>;
   pinsCollapsible?: boolean;
+  likedDefaultProvider?: "auto" | "yandex" | "soundcloud" | "spotify" | "deezer" | "ytmusic" | "vk" | "local";
+  zenLyricsFontSize?: number;
   pinsCollapsed?: boolean;
   pinnedTracksCollapsed?: boolean;
   pinnedPlaylistsCollapsed?: boolean;
+  likedNavCollapsed?: boolean;
+  playlistsNavCollapsed?: boolean;
   pinnedServiceCollapsed?: Record<string, boolean>;
   homeSections?: string[];
   homeWidgets?: import("./homeWidgets").HomeWidget[];

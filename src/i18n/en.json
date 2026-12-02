@@ -518,6 +518,10 @@
     "zenOwnBackground": "Separate Zen background",
     "zenChooseBackground": "Choose image",
     "zenLyricsPosition": "Lyrics position",
+    "zenLyricsFontSize": "Lyrics text size",
+    "likedOpenService": "Liked tracks service",
+    "likedOpenServiceHint": "Opens the last selected service, or the service with the most liked tracks.",
+    "likedOpenAuto": "Automatic",
     "zenProgressiveLyrics": "Reveal lyrics progressively",
     "zenProgressiveHint": "Reveal lines as the song progresses. Requires synchronized lyrics.",
     "position": {

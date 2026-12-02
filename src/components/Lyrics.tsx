@@ -12,6 +12,7 @@ interface LyricLineProps {
   time: number;
   isActive: boolean;
   isSynced: boolean;
+  fontSize: number;
   onSeek: (time: number) => void;
   activeRef?: React.Ref<HTMLButtonElement>;
 }
@@ -21,6 +22,7 @@ const LyricLine = memo(function LyricLine({
   time,
   isActive,
   isSynced,
+  fontSize,
   onSeek,
   activeRef,
 }: LyricLineProps) {
@@ -36,9 +38,9 @@ const LyricLine = memo(function LyricLine({
             : "text-text-3 hover:text-text-2 opacity-50 hover:opacity-90"
           : "text-text-2",
         "py-1.5",
-        isSynced ? "text-[24px]" : "text-[17px]",
         isSynced && "cursor-pointer",
       )}
+      style={{ fontSize: isSynced ? fontSize : Math.round(fontSize * 0.72) }}
     >
       {text || "\u00A0"}
     </button>
@@ -50,6 +52,7 @@ interface LyricsProps {
   /** Extra classes for the scroll container. */
   className?: string;
   progressive?: boolean;
+  fontSize?: number;
 }
 
 /**
@@ -57,7 +60,7 @@ interface LyricsProps {
  * scrollable text when the source has no timestamps. Pauses autoscroll for a
  * few seconds when the user scrolls manually.
  */
-export const Lyrics = memo(function Lyrics({ track, className, progressive = false }: LyricsProps) {
+export const Lyrics = memo(function Lyrics({ track, className, progressive = false, fontSize = 24 }: LyricsProps) {
   const { t } = useTranslation();
   const { lyrics, loading } = useLyrics(track);
   const activeIndex = usePlayer((s) => activeLyricIndex(lyrics, s.position));
@@ -118,6 +121,7 @@ export const Lyrics = memo(function Lyrics({ track, className, progressive = fal
             time={line.time}
             isActive={i === activeIndex}
             isSynced={lyrics.synced}
+            fontSize={fontSize}
             onSeek={seek}
             activeRef={activeRef}
           />

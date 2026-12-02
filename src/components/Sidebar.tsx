@@ -362,6 +362,8 @@ function MainSidebar() {
   const pinsCollapsible = useConfig((s) => s.config.pinsCollapsible === true);
   const tracksCollapsed = useConfig((s) => s.config.pinnedTracksCollapsed ?? true);
   const playlistsCollapsed = useConfig((s) => s.config.pinnedPlaylistsCollapsed ?? true);
+  const likedNavCollapsed = useConfig((s) => s.config.likedNavCollapsed ?? true);
+  const playlistsNavCollapsed = useConfig((s) => s.config.playlistsNavCollapsed ?? true);
   const tracksHidden = tracksCollapsed && !sidebarCollapsed;
   const playlistsHidden = playlistsCollapsed && !sidebarCollapsed;
   const pinHeading = (label: string, kind: "tracks" | "playlists") => {
@@ -676,9 +678,9 @@ function MainSidebar() {
       <NavItem to="/search" icon={Search} label={t("nav.search")} collapsed={sidebarCollapsed} />
       {sidebarCollapsed
         ? <ProviderNavPopover kind="liked" label={t("nav.liked")} collapsed className="grid h-10 w-full shrink-0 place-items-center text-text-3 transition-colors hover:text-text-1" />
-        : <NavItem to="/liked" icon={Heart} label={t("nav.liked")} />}
+        : <div className="flex items-center gap-1"><div className="min-w-0 flex-1"><NavItem to="/liked" icon={Heart} label={t("nav.liked")} /></div><button type="button" aria-label={likedNavCollapsed ? t("common.showMore", "Show more") : t("common.showLess", "Show less")} title={likedNavCollapsed ? t("common.showMore", "Show more") : t("common.showLess", "Show less")} aria-expanded={!likedNavCollapsed} onClick={() => useConfig.getState().update({ likedNavCollapsed: !likedNavCollapsed })} className="grid h-8 w-7 shrink-0 place-items-center text-text-3 hover:text-text-1"><ChevronDown size={14} className={cn("transition-transform", !likedNavCollapsed && "rotate-180")} /></button></div>}
 
-      {!sidebarCollapsed && (
+      {!sidebarCollapsed && !likedNavCollapsed && (
         <div className="ml-3 flex flex-col gap-0.5 border-l border-white/10 pl-2 my-1 animate-in fade-in duration-150">
           {[
             ["yandex", t("search.yandex")],
@@ -697,8 +699,8 @@ function MainSidebar() {
       {/* Dedicated Playlists navigation item */}
       {sidebarCollapsed
         ? <ProviderNavPopover kind="playlists" label={t("nav.playlists", "Playlists")} collapsed className="grid h-10 w-full shrink-0 place-items-center text-text-3 transition-colors hover:text-text-1" />
-        : <NavItem to="/playlists" icon={ListMusic} label={t("nav.playlists", "Playlists")} />}
-      {!sidebarCollapsed && (
+        : <div className="flex items-center gap-1"><div className="min-w-0 flex-1"><NavItem to="/playlists" icon={ListMusic} label={t("nav.playlists", "Playlists")} /></div><button type="button" aria-label={playlistsNavCollapsed ? t("common.showMore", "Show more") : t("common.showLess", "Show less")} title={playlistsNavCollapsed ? t("common.showMore", "Show more") : t("common.showLess", "Show less")} aria-expanded={!playlistsNavCollapsed} onClick={() => useConfig.getState().update({ playlistsNavCollapsed: !playlistsNavCollapsed })} className="grid h-8 w-7 shrink-0 place-items-center text-text-3 hover:text-text-1"><ChevronDown size={14} className={cn("transition-transform", !playlistsNavCollapsed && "rotate-180")} /></button></div>}
+      {!sidebarCollapsed && !playlistsNavCollapsed && (
         <div className="ml-3 flex flex-col gap-0.5 border-l border-white/10 pl-2 my-1 animate-in fade-in duration-150">
           {[
             ["yandex", t("search.yandex")],

@@ -1,4 +1,4 @@
-import { PlayerPositionSettings, ZenAppearanceSettings } from "../components/PlaybackAppearanceSettings";
+import { FavoriteOpenSettings, PlayerPositionSettings, ZenAppearanceSettings } from "../components/PlaybackAppearanceSettings";
 import { WaveStationSettings } from "../components/WaveStationSettings";
 import { useHomeEditor } from "../lib/homeWidgets";
 import { useNavigate } from "react-router";
@@ -1921,7 +1921,7 @@ function AboutVersionRow() {
     <div className="flex items-center justify-between gap-3 border-t border-white/5 pt-3">
       <div className="flex items-center gap-3 min-w-0">
         <Info size={16} className="shrink-0 text-text-3" />
-        <p className="text-[13px] text-text-2">Yoxium — v0.6.19</p>
+        <p className="text-[13px] text-text-2">Yoxium — v0.6.20</p>
       </div>
       <button
         type="button"
@@ -2292,6 +2292,7 @@ export function Settings() {
           <SubSection title={t("settings.waveModes")}><WaveModesCard /></SubSection>
 
           <SubSection title={t("settings.playerBarPosition")}><PlayerPositionSettings /></SubSection>
+          <SubSection title={t("settings.likedOpenService", "Сервис для любимых треков")}><FavoriteOpenSettings /></SubSection>
           <SubSection title={t("settings.subZen", "Zen Mode")}>
             <Card className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4">
               <div>

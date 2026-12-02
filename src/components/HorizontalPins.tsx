@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, Pause, Play } from "lucide-react";
+import { ChevronDown, ChevronUp, Pause, Pin, Play } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -19,7 +19,7 @@ export function HorizontalPins() {
   const playingTrackKey = usePlayer((s) => { const track = s.queue[s.order[s.orderPos]]; return track ? `${track.provider}:${track.id}` : null; });
   const playing = usePlayer((s) => s.playing);
   const config = useConfig((s) => s.config);
-  const collapsed = config.pinsCollapsible && (config.pinnedTracksCollapsed ?? config.pinsCollapsed);
+  const collapsed = config.pinnedTracksCollapsed ?? true;
   const [open, setOpen] = useState<{ provider: Track["provider"]; anchor: HTMLButtonElement } | null>(null);
   const [pos, setPos] = useState({ x: 8, y: 8 });
   const menuRef = useRef<HTMLDivElement>(null);
@@ -70,8 +70,10 @@ export function HorizontalPins() {
     return () => { observer.disconnect(); window.removeEventListener("resize", place); };
   }, [open, config.sidebarPosition, group.length]);
   if (!tracks.length) return null;
-  return <div className="flex shrink-0 items-center gap-1.5 border-l border-white/10 px-2 whitespace-nowrap">
-    {config.pinsCollapsible ? <button type="button" aria-expanded={!collapsed} onClick={() => useConfig.getState().update({ pinnedTracksCollapsed: !collapsed })} className="flex items-center gap-1.5 whitespace-nowrap text-xs text-text-2 hover:text-text-1">{t("nav.pinned")}<ChevronDown size={13} className={`transition-transform ${collapsed ? "" : "rotate-180"}`} /></button> : <span className="whitespace-nowrap text-xs text-text-3">{t("nav.pinned")}</span>}
+  return <div className="flex h-8 w-8 shrink-0 items-center justify-center border-l border-white/10 px-1">
+    <button type="button" aria-label={t("nav.pinned")} title={t("nav.pinned")} aria-expanded={!collapsed} onClick={() => useConfig.getState().update({ pinnedTracksCollapsed: !collapsed })} className="grid h-8 w-8 place-items-center text-text-2 hover:text-text-1">
+      <Pin size={15} className={`transition-transform ${collapsed ? "" : "rotate-45"}`} />
+    </button>
     {!collapsed && groups.map((provider) => <button type="button" key={provider} title={label(provider)} aria-label={`${t("nav.pinned")} · ${label(provider)}`} aria-haspopup="menu" aria-expanded={open?.provider === provider} onClick={(e) => setOpen(open?.provider === provider ? null : { provider, anchor: e.currentTarget })} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-text-2 hover:bg-surface-2"><ProviderBadge provider={provider} className="h-5 w-5" /></button>)}
     {open && createPortal(<div ref={menuRef} role="menu" aria-label={`${t("nav.pinned")} · ${label(open.provider)}`} style={{ left: pos.x, top: pos.y }} className="floating-surface fixed z-50 w-80 max-w-[calc(100vw-16px)] max-h-[min(24rem,calc(100dvh-16px))] overflow-y-auto overscroll-contain border border-white/10 p-1.5 shadow-2xl">
       {group.map((track, index) => {

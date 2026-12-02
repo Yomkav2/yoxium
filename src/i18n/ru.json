@@ -512,6 +512,10 @@
     "zenOwnBackground": "Отдельный фон Дзена",
     "zenChooseBackground": "Выбрать изображение",
     "zenLyricsPosition": "Расположение текста",
+    "zenLyricsFontSize": "Размер текста лирики",
+    "likedOpenService": "Сервис для любимых треков",
+    "likedOpenServiceHint": "Откроется последний выбранный сервис или сервис с наибольшим числом треков.",
+    "likedOpenAuto": "Автоматически",
     "zenProgressiveLyrics": "Показывать текст постепенно",
     "zenProgressiveHint": "Новые строки появляются по ходу песни. Для текста с синхронизацией.",
     "position": {

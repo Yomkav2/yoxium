@@ -49,6 +49,7 @@ export function ZenMode() {
   const appBackground = useConfig(c => c.config.customBackground);
   const customBg = backgroundMode === "custom" ? ownBackground : appBackground;
   const lyricsPosition = useConfig(c => c.config.zenLyricsPosition === "right" ? "right" : "left");
+  const lyricsFontSize = useConfig(c => Math.min(40, Math.max(14, c.config.zenLyricsFontSize ?? 24)));
   const progressive = useConfig(c => c.config.zenProgressiveLyrics === true);
   const transitionMs = useConfig(c => c.config.animationPreset === "none" ? 0 : c.config.animationPreset === "fast" ? 130 : 200);
   const [mounted, setMounted] = useState(s.zen);
@@ -253,7 +254,7 @@ export function ZenMode() {
           {/* Middle: Cover view or Lyrics view */}
           {mobileTab === "lyrics" ? (
             <div className="min-h-0 flex-1 py-4 overflow-hidden">
-              <Lyrics progressive={progressive} track={track} className="h-full" />
+              <Lyrics progressive={progressive} track={track} fontSize={lyricsFontSize} className="h-full" />
             </div>
           ) : (
             <div className="my-auto flex flex-col items-center justify-center py-4">
@@ -358,7 +359,7 @@ export function ZenMode() {
                   <ArtistLinks track={track} onNavigate={() => s.setZen(false)} className="hover:text-text-1" />
                 </p>
               </div>
-              <Lyrics progressive={progressive} track={track} className="mx-auto w-full max-w-2xl flex-1" />
+              <Lyrics progressive={progressive} track={track} fontSize={lyricsFontSize} className="mx-auto w-full max-w-2xl flex-1" />
               <div className="mx-auto mt-4 w-full max-w-2xl">
                 <PlaybackSeekBar />
                 <div className="mt-3">{controls}</div>
@@ -369,7 +370,7 @@ export function ZenMode() {
 
               {/* Lyrics side */}
               <div style={{order: lyricsPosition === "right" ? 2 : 0}} className="flex min-h-0 flex-col">
-                <Lyrics progressive={progressive} track={track} className="min-h-0 flex-1" />
+                <Lyrics progressive={progressive} track={track} fontSize={lyricsFontSize} className="min-h-0 flex-1" />
               </div>
 
               {/* Track side */}

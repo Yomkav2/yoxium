@@ -46,8 +46,8 @@ export function WavePanel({ part = "both", modes, fullWidth = false }: { part?: 
         <span className="max-w-[min(68vw,34rem)] truncate font-medium text-text-1">{track.title}<span className="text-text-3"> · {track.artist}</span></span>
         <CopyTrackTitleButton track={track} alwaysVisible />
       </div> : null}
-      <div className="mt-6 grid w-full max-w-3xl grid-cols-[1fr_auto_1fr] items-center gap-1 sm:gap-3">
-        <div className="flex items-center justify-start gap-1 sm:gap-2">
+      <div className="mt-6 grid w-full max-w-3xl grid-cols-[1fr_auto_1fr] items-center">
+        <div className="flex items-center justify-end gap-1 sm:gap-2 pr-2 sm:pr-4">
           <IconButton aria-label={loop === "one" ? t("player.loopOne") : t("wave.repeatTrack", "Repeat track")} title={loop === "one" ? t("player.loopOne") : t("wave.repeatTrack", "Repeat track")} active={loop === "one"} onClick={toggleRepeat}><Repeat1 size={17}/></IconButton>
           <IconButton aria-label={t("wave.restart")} title={t("wave.restart")} onClick={restartWave}><RotateCcw size={17}/></IconButton>
         </div>
@@ -58,7 +58,7 @@ export function WavePanel({ part = "both", modes, fullWidth = false }: { part?: 
           </button>
           <IconButton aria-label={t("player.next")} title={t("player.next")} disabled={!track} onClick={() => usePlayer.getState().next()}><SkipForward size={17} fill="currentColor" strokeWidth={0}/></IconButton>
         </div>
-        <div className="flex items-center justify-end gap-1 sm:gap-2">
+        <div className="flex items-center justify-start gap-1 sm:gap-2 pl-2 sm:pl-4">
           <IconButton aria-label={t("wave.queueTitle")} title={t("wave.queueTitle")} onClick={() => useQueueDrawer.getState().setOpen(true)}><ListMusic size={17}/></IconButton>
           {track && <>
             <IconButton aria-label={liked ? t("menu.unlike") : t("menu.like")} title={liked ? t("menu.unlike") : t("menu.like")} active={liked} onClick={() => void useLikes.getState().toggle(track)}><Heart size={17} fill={liked ? "currentColor" : "none"}/></IconButton>

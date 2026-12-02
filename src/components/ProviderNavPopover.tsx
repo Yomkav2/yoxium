@@ -69,10 +69,12 @@ export function ProviderNavPopover({ kind, className, label, mobile = false, col
       {mobile ? <><span className={cn("grid h-7 w-10 place-items-center", selected ? "text-accent" : "text-text-3")}><Icon size={21} strokeWidth={selected ? 2.3 : 1.8} /></span><span className={cn("w-full truncate px-0.5 text-center text-[10px] font-medium leading-none", selected ? "text-accent font-bold" : "text-text-3 opacity-80")}>{label}</span></> : collapsed ? <Icon size={17} strokeWidth={selected ? 2.3 : 1.8}/> : <><Icon size={15} strokeWidth={2} /><span className="hidden sm:inline">{label}</span></>}
     </button>
     {open && createPortal(<div ref={menuRef} role="menu" aria-label={label} style={{ left: position.x, top: position.y }} className="fixed z-[90] min-w-52 max-h-[min(28rem,calc(100dvh-16px))] overflow-y-auto floating-surface border border-white/10 p-1">
-      <button type="button" role="menuitem" onClick={() => navigate(target())} className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm text-text-2 hover:text-text-1">
-        <span className="grid h-4 w-4 place-items-center text-text-3"><Icon size={15} /></span>{t("common.all", "All services")}
-      </button>
-      <div className="my-1 border-t border-white/10" />
+      {kind === "playlists" && <>
+        <button type="button" role="menuitem" onClick={() => navigate(target())} className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm text-text-2 hover:text-text-1">
+          <span className="grid h-4 w-4 place-items-center text-text-3"><Icon size={15} /></span>{t("common.all", "All services")}
+        </button>
+        <div className="my-1 border-t border-white/10" />
+      </>}
       {providers.map((provider) => <button type="button" role="menuitem" key={provider} onClick={() => navigate(target(provider))} className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm text-text-2 hover:text-text-1">
         <ProviderBadge provider={provider} className="h-4 w-4" />{providerName(provider)}
       </button>)}

@@ -16,13 +16,16 @@ import { ProviderBadge } from "../components/ProviderBadge";
 import { cn } from "../lib/format";
 import { useYoxiumAuth } from "../lib/yoxiumAuth";
 import { communityError } from "../lib/community";
-import { useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 
 type ProviderFilter = "all" | "yandex" | "soundcloud" | "spotify" | "deezer" | "ytmusic" | "vk" | "local";
 
 export function Liked() {
   const { t } = useTranslation();
   const { provider: routeProvider } = useParams();
+  const navigate = useNavigate();
+  const config = useConfig((s) => s.config);
+  const configLoaded = useConfig((s) => s.loaded);
   const validProviders: ProviderFilter[] = ["all", "yandex", "soundcloud", "spotify", "deezer", "ytmusic", "vk", "local"];
   const initialFilter = validProviders.includes(routeProvider as ProviderFilter) ? routeProvider as ProviderFilter : "all";
   const yandex = useYandex((s) => s.status);
@@ -45,8 +48,8 @@ export function Liked() {
   const ytmAuthed = useLikes((s) => s.ytmAuthed);
   const localLiked = useLikes((s) => s.local);
   const localSet = useLikes((s) => s.localSet);
-  const likesLoaded = useLikes((s) => s.loaded);
   const loadedProviders = useLikes((s) => s.loadedProviders);
+  const likesLoaded = useLikes((s) => s.loaded);
   const pinned = usePinned((s) => s.tracks);
   const pinVisibility = useConfig((s) => s.config.pinVisibility);
   const playQueue = usePlayer((s) => s.playQueue);
@@ -110,6 +113,33 @@ export function Liked() {
   }, [yandex, activeFilter]);
 
   useEffect(() => { setActiveFilter(initialFilter); }, [initialFilter]);
+
+  useEffect(() => {
+    if ((routeProvider && routeProvider !== "all") || !configLoaded || !likesLoaded) return;
+    const counts: Record<Exclude<ProviderFilter, "all">, number> = {
+      yandex: yandexSet.size,
+      soundcloud: scTracks.length,
+      spotify: spTracks.length,
+      deezer: dzTracks.length,
+      ytmusic: ytmTracks.length,
+      vk: vkTracks.length,
+      local: localLiked.length,
+    };
+    const configured = config.likedDefaultProvider;
+    const saved = window.localStorage.getItem("yoxium_last_liked_provider") as Exclude<ProviderFilter, "all"> | null;
+    const provider = configured && configured !== "auto"
+      ? configured
+      : saved && Object.hasOwn(counts, saved)
+        ? saved
+        : (Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] as Exclude<ProviderFilter, "all"> | undefined) ?? "yandex";
+    navigate(`/liked/${provider}`, { replace: true });
+  }, [routeProvider, configLoaded, likesLoaded, config.likedDefaultProvider, yandexSet, scTracks, spTracks, dzTracks, ytmTracks, vkTracks, localLiked, navigate]);
+
+  useEffect(() => {
+    if (routeProvider && validProviders.includes(routeProvider as ProviderFilter) && routeProvider !== "all") {
+      window.localStorage.setItem("yoxium_last_liked_provider", routeProvider);
+    }
+  }, [routeProvider]);
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => { void useLikes.getState().load(); }, []);
