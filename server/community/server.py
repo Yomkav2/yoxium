@@ -83,6 +83,7 @@ class Service:
         self.database, self.session_url = database, session_url
         self.lock = threading.RLock()
         self.cache, self.rates = OrderedDict(), OrderedDict()
+        self.premium_cache = {}
         with self.connect() as db:
             db.executescript("""
               PRAGMA journal_mode=WAL;
@@ -116,6 +117,36 @@ class Service:
                 self.rates.popitem(last=False)
             if count >= maximum:
                 raise ApiError(429, "rate_limited")
+
+    def active_premium(self, user_id, stored_status, force_check=False):
+        """Refresh stored badge state using YoxiHub's expiry-aware profile check."""
+        if not stored_status and not force_check:
+            return False
+        now = time.monotonic()
+        with self.lock:
+            cached = self.premium_cache.get(user_id)
+            if cached and cached[0] > now:
+                return cached[1]
+
+        parsed = urllib.parse.urlsplit(self.session_url)
+        profile_url = urllib.parse.urlunsplit((parsed.scheme, parsed.netloc, "/api/user/profile/" + urllib.parse.quote(user_id, safe=""), "", ""))
+        request = urllib.request.Request(profile_url, headers={"Host": "www.yoxi-hub.fun"})
+        try:
+            with urllib.request.urlopen(request, timeout=5) as response:
+                profile = json.load(response)
+            premium_info = profile.get("premium") if isinstance(profile, dict) else None
+            status = profile.get("isPremium") is True or (isinstance(premium_info, dict) and premium_info.get("premium") is True)
+        except (urllib.error.URLError, TimeoutError, ValueError, OSError):
+            # Keep the last synced value during a short YoxiHub outage.
+            status = bool(stored_status)
+
+        with self.lock:
+            self.premium_cache[user_id] = (time.monotonic() + 30, status)
+            if len(self.premium_cache) > 2048:
+                expired = [key for key, value in self.premium_cache.items() if value[0] <= time.monotonic()]
+                for key in expired:
+                    self.premium_cache.pop(key, None)
+        return status
 
     def authenticate(self, token):
         if not re.fullmatch(r"[A-Za-z0-9_-]{20,512}", token):
@@ -202,7 +233,13 @@ class Service:
 
     def leaderboard(self, timeframe, user_id=None):
         today = dt.datetime.now(TZ).date()
-        starts = {"all-time": "2000-01-01", "month": today.replace(day=1).isoformat(), "week": (today - dt.timedelta(days=today.weekday())).isoformat()}
+        starts = {
+            "all-time": "2000-01-01",
+            "day": today.isoformat(),
+            "week": (today - dt.timedelta(days=today.weekday())).isoformat(),
+            "month": today.replace(day=1).isoformat(),
+            "year": today.replace(month=1, day=1).isoformat(),
+        }
         if timeframe not in starts:
             raise ApiError(400, "invalid_period")
         with self.connect() as db:
@@ -211,7 +248,11 @@ class Service:
               GROUP BY l.id HAVING seconds>0), ranked AS (SELECT *,ROW_NUMBER() OVER(ORDER BY seconds DESC,id ASC) AS rank FROM totals)
               SELECT * FROM ranked WHERE rank<=100 OR id=? ORDER BY rank""", (starts[timeframe], today.isoformat(), user_id)).fetchall()
         def entry(row):
-            return {"id": row["id"], "name": row["name"], "avatar": row["avatar"], "badge": "Premium" if row["premium"] else None, "seconds": row["seconds"], "rank": row["rank"]}
+            # Always check the signed-in user's live status, even if an earlier
+            # sync stored a stale false value. Other users are checked when the
+            # community sync marks them as premium.
+            premium = self.active_premium(row["id"], row["premium"], force_check=row["id"] == user_id)
+            return {"id": row["id"], "name": row["name"], "avatar": row["avatar"], "hasPremium": premium, "badge": "Premium" if premium else None, "seconds": row["seconds"], "rank": row["rank"]}
         return {"users": [entry(row) for row in rows if row["rank"] <= 100],
                 "me": next((entry(row) for row in rows if row["id"] == user_id), None),
                 "timeframe": timeframe, "timezone": "Europe/Moscow"}

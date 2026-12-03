@@ -27,7 +27,7 @@ export const TrackCard = memo(
       return t ? `${t.provider}:${t.id}` : null;
     });
     const playing = usePlayer((s) => s.playing);
-    const liked = useLikes((s) => showLiked && s.isLiked(track));
+    const liked = useLikes((s) => showLiked && Boolean(track.liked || s.isLiked(track)));
     const isCurrent = current === `${track.provider}:${track.id}`;
     const showPause = isCurrent && playing;
 

@@ -58,7 +58,7 @@ impl VkProvider {
 
         let mut form = vec![
             ("access_token", token.as_str()),
-            ("v", "5.131"),
+            ("v", "5.199"),
         ];
         form.extend_from_slice(params);
 
@@ -97,7 +97,7 @@ impl VkProvider {
             .form(&[
                 ("access_token", trimmed),
                 ("fields", "photo_200"),
-                ("v", "5.131"),
+                ("v", "5.199"),
             ])
             .send()
             .await
@@ -148,6 +148,10 @@ impl VkProvider {
 
     /// Get user's personal audio library
     pub async fn user_audio(&self, count: u32, offset: u32) -> Result<Vec<Track>, String> {
+        self.user_audio_page(count, offset).await
+    }
+
+    async fn user_audio_page(&self, count: u32, offset: u32) -> Result<Vec<Track>, String> {
         let count_str = count.to_string();
         let offset_str = offset.to_string();
         let uid = self.user_id.lock().await.unwrap_or(0);
@@ -162,7 +166,14 @@ impl VkProvider {
         }
 
         let res = self.call_vk("audio.get", &params).await?;
-        let mut tracks = parse_vk_items(&res["response"]["items"])?;
+        let response = &res["response"];
+        let mut tracks = if let Some(items) = response["items"].as_array() {
+            parse_vk_items(&Value::Array(items.clone()))?
+        } else if let Some(items) = response.as_array() {
+            parse_vk_items(&Value::Array(items.iter().skip(1).cloned().collect()))?
+        } else {
+            Vec::new()
+        };
         for t in &mut tracks {
             t.liked = true;
         }
@@ -175,16 +186,21 @@ impl VkProvider {
         const PAGE_SIZE: u32 = 100;
         const MAX_TRACKS: usize = 20_000;
         let mut tracks = Vec::new();
+        let mut seen = std::collections::HashSet::new();
         let mut offset = 0;
         loop {
-            let page = self.user_audio(PAGE_SIZE, offset).await?;
+            let page = self.user_audio_page(PAGE_SIZE, offset).await?;
             let page_len = page.len();
-            tracks.extend(page);
+            for track in page {
+                if seen.insert(track.id.clone()) {
+                    tracks.push(track);
+                }
+            }
             if page_len < PAGE_SIZE as usize || tracks.len() >= MAX_TRACKS {
                 tracks.truncate(MAX_TRACKS);
                 break;
             }
-            offset += PAGE_SIZE;
+            offset = offset.saturating_add(page_len as u32);
         }
         Ok(tracks)
     }

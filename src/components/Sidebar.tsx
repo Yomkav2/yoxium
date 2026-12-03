@@ -70,6 +70,7 @@ function SidebarAccount({
         title={`${user.displayName || user.username} (@${user.username})`}
         className={cn(
           "group relative flex items-center rounded-xl border border-white/10 bg-surface-2/60 text-left transition-all hover:border-white/20 hover:bg-surface-2 raised cursor-pointer overflow-hidden",
+          collapsed && "justify-center",
           horizontal
             ? "h-10 px-2 max-w-[200px] sm:max-w-[240px] gap-2 shrink-0"
             : "mt-1.5 h-11 w-full",
@@ -88,7 +89,7 @@ function SidebarAccount({
             </div>
           )}
         </div>
-        <div
+        {!collapsed && <div
           className={cn(
             "min-w-0 flex-1 pr-1.5 transition-opacity duration-150",
             !horizontal && collapsed ? "opacity-0 pointer-events-none" : "opacity-100",
@@ -111,7 +112,7 @@ function SidebarAccount({
           <p className="truncate text-[11px] text-text-3 font-normal">
             @{user.username}
           </p>
-        </div>
+        </div>}
       </button>
     );
   }
@@ -124,6 +125,7 @@ function SidebarAccount({
       title={t("settings.yoxiLoginDiscord")}
       className={cn(
         "group relative flex items-center rounded-xl border border-white/10 bg-surface-2/70 text-text-1 transition-all hover:bg-surface-2 hover:border-white/20 active:scale-[0.98] disabled:opacity-50 cursor-pointer overflow-hidden",
+        collapsed && "justify-center",
         horizontal ? "h-10 px-2.5 gap-2 shrink-0" : "mt-1.5 h-10 w-full",
       )}
     >
@@ -134,14 +136,14 @@ function SidebarAccount({
           <DiscordIcon size={16} />
         )}
       </div>
-      <span
+      {!collapsed && <span
         className={cn(
           "truncate min-w-0 pr-1.5 text-xs font-semibold transition-opacity duration-150",
           !horizontal && collapsed ? "opacity-0 pointer-events-none" : "opacity-100",
         )}
       >
         {loggingIn ? t("settings.yoxiLoggingIn") : t("settings.yoxiLoginDiscord")}
-      </span>
+      </span>}
     </button>
   );
 }
@@ -167,18 +169,19 @@ function NavItem({
       className={({ isActive }) =>
         cn(
           "flex h-10 shrink-0 w-full items-center rounded-md border border-transparent text-sm font-medium transition-colors overflow-hidden",
+          collapsed && "justify-center",
           isActive
             ? "border-accent/25 bg-accent/10 text-accent"
             : "text-text-2 hover:border-white/10 hover:bg-white/[0.025] hover:text-text-1",
         )
       }
     >
-      <div className="grid h-10 w-10 shrink-0 place-items-center">
+      <div className={cn("grid h-10 w-10 shrink-0 place-items-center", collapsed && "mx-auto")}>
         {provider ? <ProviderBadge provider={provider} className="h-4 w-4" /> : <Icon size={18} strokeWidth={1.9} />}
       </div>
-      <span className={cn("truncate min-w-0 pr-3 transition-opacity duration-150", collapsed ? "opacity-0 pointer-events-none" : "opacity-100")}>
+      {!collapsed && <span className="min-w-0 truncate pr-3">
         {label}
-      </span>
+      </span>}
     </NavLink>
   );
 }
@@ -265,39 +268,22 @@ function SettingsSidebar() {
         sidebarCollapsed ? "w-[68px]" : "w-[232px]",
       )}
     >
-      <div className="flex items-center pb-2 mb-1 border-b border-white/5 justify-between px-1 h-10 w-full overflow-hidden">
-        <button
-          onClick={handleBack}
-          title={t("common.back")}
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-text-2 transition-colors hover:bg-surface-2 hover:text-text-1 cursor-pointer"
-        >
-          <ArrowLeft size={18} strokeWidth={2} />
-        </button>
-        <span className={cn("font-syncopate uppercase tracking-wider text-xs font-bold text-text-1 truncate flex-1 ml-2 transition-opacity duration-150", sidebarCollapsed ? "opacity-0 pointer-events-none" : "opacity-100")}>
-          {t("nav.settings")}
-        </span>
-        <button
-          type="button"
-          onClick={toggleCollapsed}
-          title={
-            sidebarCollapsed
-              ? t("sidebar.expand", "Expand sidebar")
-              : t("sidebar.collapse", "Collapse sidebar")
-          }
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-text-3 hover:text-text-1 hover:bg-surface-2 transition-colors cursor-pointer ml-auto"
-        >
-          {isRight ? (
-            sidebarCollapsed ? (
-              <PanelRightOpen size={17} strokeWidth={2} />
-            ) : (
-              <PanelRightClose size={17} strokeWidth={2} />
-            )
-          ) : sidebarCollapsed ? (
-            <PanelLeftOpen size={17} strokeWidth={2} />
-          ) : (
-            <PanelLeftClose size={17} strokeWidth={2} />
-          )}
-        </button>
+      <div className={cn("flex items-center pb-2 mb-1 border-b border-white/5 px-1 h-10 w-full overflow-hidden", sidebarCollapsed ? "justify-center" : "justify-between")}>
+        {sidebarCollapsed ? (
+          <button type="button" onClick={toggleCollapsed} title={t("sidebar.expand", "Expand sidebar")} aria-label={t("sidebar.expand", "Expand sidebar")} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-text-3 hover:text-text-1 hover:bg-surface-2 transition-colors cursor-pointer">
+            {isRight ? <PanelRightOpen size={17} strokeWidth={2} /> : <PanelLeftOpen size={17} strokeWidth={2} />}
+          </button>
+        ) : (
+          <>
+            <button onClick={handleBack} title={t("common.back")} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-text-2 transition-colors hover:bg-surface-2 hover:text-text-1 cursor-pointer">
+              <ArrowLeft size={18} strokeWidth={2} />
+            </button>
+            <span className="ml-2 min-w-0 flex-1 truncate font-syncopate text-xs font-bold uppercase tracking-wider text-text-1">{t("nav.settings")}</span>
+            <button type="button" onClick={toggleCollapsed} title={t("sidebar.collapse", "Collapse sidebar")} aria-label={t("sidebar.collapse", "Collapse sidebar")} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-text-3 hover:text-text-1 hover:bg-surface-2 transition-colors cursor-pointer">
+              {isRight ? <PanelRightClose size={17} strokeWidth={2} /> : <PanelLeftClose size={17} strokeWidth={2} />}
+            </button>
+          </>
+        )}
       </div>
 
       <div className="flex flex-col gap-1 w-full">
@@ -312,6 +298,7 @@ function SettingsSidebar() {
               title={sidebarCollapsed ? cat.label : undefined}
               className={cn(
                 "relative flex h-10 shrink-0 w-full items-center rounded-lg text-sm font-medium transition-colors cursor-pointer overflow-hidden",
+                sidebarCollapsed && "justify-center",
                 active
                   ? "bg-surface-2 text-text-1 font-semibold"
                   : "text-text-2 hover:bg-surface-2/60 hover:text-text-1",
@@ -325,12 +312,10 @@ function SettingsSidebar() {
                   )}
                 />
               )}
-              <div className="grid h-10 w-10 shrink-0 place-items-center">
+              <div className={cn("grid h-10 w-10 shrink-0 place-items-center", sidebarCollapsed && "mx-auto")}>
                 <Icon size={18} strokeWidth={1.9} className={cn(active && "text-accent")} />
               </div>
-              <span className={cn("truncate min-w-0 pr-3 transition-opacity duration-150", sidebarCollapsed ? "opacity-0 pointer-events-none" : "opacity-100")}>
-                {cat.label}
-              </span>
+              {!sidebarCollapsed && <span className="min-w-0 truncate pr-3">{cat.label}</span>}
             </button>
           );
         })}
@@ -340,14 +325,12 @@ function SettingsSidebar() {
         <button
           onClick={handleBack}
           title={sidebarCollapsed ? t("common.back") : undefined}
-          className="flex h-10 shrink-0 w-full items-center rounded-lg text-sm font-medium text-text-2 transition-colors hover:bg-surface-2 hover:text-text-1 cursor-pointer overflow-hidden"
+          className={cn("flex h-10 shrink-0 w-full items-center rounded-lg text-sm font-medium text-text-2 transition-colors hover:bg-surface-2 hover:text-text-1 cursor-pointer overflow-hidden", sidebarCollapsed && "justify-center")}
         >
-          <div className="grid h-10 w-10 shrink-0 place-items-center">
+          <div className={cn("grid h-10 w-10 shrink-0 place-items-center", sidebarCollapsed && "mx-auto")}>
             <ArrowLeft size={18} strokeWidth={1.9} />
           </div>
-          <span className={cn("truncate min-w-0 pr-3 transition-opacity duration-150", sidebarCollapsed ? "opacity-0 pointer-events-none" : "opacity-100")}>
-            {t("common.back")}
-          </span>
+          {!sidebarCollapsed && <span className="min-w-0 truncate pr-3">{t("common.back")}</span>}
         </button>
       </div>
     </aside>
@@ -645,31 +628,16 @@ function MainSidebar() {
       )}
     >
       {/* Top Header Row with Expand/Collapse toggle */}
-      <div className="flex items-center pb-2 mb-1 border-b border-white/5 justify-between px-1 h-10 w-full overflow-hidden">
-        <span className={cn("font-syncopate uppercase tracking-widest text-[11px] font-bold text-text-3 truncate ml-1 transition-opacity duration-150", sidebarCollapsed ? "opacity-0 pointer-events-none" : "opacity-100")}>
-          YOXIUM
-        </span>
+      <div className={cn("flex items-center pb-2 mb-1 border-b border-white/5 px-1 h-10 w-full overflow-hidden", sidebarCollapsed ? "justify-center" : "justify-between")}>
+        {!sidebarCollapsed && <span className="ml-1 min-w-0 flex-1 truncate font-syncopate text-[11px] font-bold uppercase tracking-widest text-text-3">YOXIUM</span>}
         <button
           type="button"
           onClick={toggleCollapsed}
-          title={
-            sidebarCollapsed
-              ? t("sidebar.expand", "Expand sidebar")
-              : t("sidebar.collapse", "Collapse sidebar")
-          }
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-text-3 hover:text-text-1 hover:bg-surface-2 transition-colors cursor-pointer ml-auto"
+          title={sidebarCollapsed ? t("sidebar.expand", "Expand sidebar") : t("sidebar.collapse", "Collapse sidebar")}
+          aria-label={sidebarCollapsed ? t("sidebar.expand", "Expand sidebar") : t("sidebar.collapse", "Collapse sidebar")}
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-text-3 hover:text-text-1 hover:bg-surface-2 transition-colors cursor-pointer"
         >
-          {isRight ? (
-            sidebarCollapsed ? (
-              <PanelRightOpen size={17} strokeWidth={2} />
-            ) : (
-              <PanelRightClose size={17} strokeWidth={2} />
-            )
-          ) : sidebarCollapsed ? (
-            <PanelLeftOpen size={17} strokeWidth={2} />
-          ) : (
-            <PanelLeftClose size={17} strokeWidth={2} />
-          )}
+          {isRight ? (sidebarCollapsed ? <PanelRightOpen size={17} strokeWidth={2} /> : <PanelRightClose size={17} strokeWidth={2} />) : (sidebarCollapsed ? <PanelLeftOpen size={17} strokeWidth={2} /> : <PanelLeftClose size={17} strokeWidth={2} />)}
         </button>
       </div>
 

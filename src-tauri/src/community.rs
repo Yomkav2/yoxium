@@ -147,7 +147,7 @@ pub async fn community_sync(app: AppHandle, state: State<'_, AppState>) -> Resul
 
 #[tauri::command]
 pub async fn community_leaderboard(state: State<'_, AppState>, period: String) -> Result<serde_json::Value, String> {
-    if !matches!(period.as_str(), "all-time" | "month" | "week") { return Err("invalid_period".into()); }
+    if !matches!(period.as_str(), "all-time" | "year" | "month" | "week" | "day") { return Err("invalid_period".into()); }
     let user = state.config.lock().unwrap().yoxium_user.as_ref().map(|u| u.discord_id.clone());
     let mut request = state.http.get(format!("{API}/leaderboard")).header(reqwest::header::USER_AGENT, AGENT).query(&[("period", period)]);
     if let Some(user) = user { request = request.query(&[("user", user)]); }

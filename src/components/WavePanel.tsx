@@ -24,7 +24,7 @@ export function WavePanel({ part = "both", modes, fullWidth = false }: { part?: 
   const loop = usePlayer((s) => s.loop);
   const current = usePlayer((s) => currentTrack(s));
   const track = wave ? current : null;
-  const liked = useLikes((s) => Boolean(s.loaded && track && s.isLiked(track)));
+  const liked = useLikes((s) => Boolean(track && (track.liked || s.isLiked(track))));
   const [showMoreStations, setShowMoreStations] = useState(false);
   useEffect(() => { if (config.yandexToken) void load(i18n.language); }, [load, i18n.language, config.yandexToken]);
   const visibleStations = useMemo(() => {

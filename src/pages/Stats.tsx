@@ -304,15 +304,15 @@ function ListeningActivityWidget({ days, isGlass }: { days: Record<string, numbe
       </div>
 
       {/* Main chart / grid area */}
-      <div className="overflow-x-auto pb-1 scrollbar-thin">
-        <div className="flex min-w-[720px] flex-col gap-2.5">
+      <div className="min-w-0 w-full">
+        <div className="flex min-w-0 w-full flex-col gap-2.5">
           {mode === "daily" && (
-            <div className="flex gap-1">
+            <div className="grid w-full grid-cols-[repeat(53,minmax(0,1fr))] gap-x-[3px]">
               {cols.map((col) => (
-                <div key={col.weekIndex} className="flex flex-col gap-1">
+                <div key={col.weekIndex} className="grid min-w-0 grid-rows-7 gap-y-[3px]">
                   {col.days.map((cell, j) => {
                     if (cell === null) {
-                      return <span key={j} className="aspect-square h-[12px] w-[12px]" />;
+                      return <span key={j} className="aspect-square w-full" />;
                     }
                     const app = getCubeAppearance(cell.seconds);
                     return (
@@ -323,7 +323,7 @@ function ListeningActivityWidget({ days, isGlass }: { days: Record<string, numbe
                         }
                         onMouseLeave={() => setTooltip(null)}
                         className={cn(
-                          "relative aspect-square h-[12px] w-[12px] rounded-[2.5px] transition-all cursor-pointer overflow-hidden hover:scale-125 hover:ring-1 hover:ring-white z-0 hover:z-10",
+                          "relative aspect-square w-full min-w-0 rounded-[2px] transition-all cursor-pointer overflow-hidden hover:scale-125 hover:ring-1 hover:ring-white z-0 hover:z-10",
                           app.className,
                         )}
                         style={app.style}
@@ -422,9 +422,9 @@ function ListeningActivityWidget({ days, isGlass }: { days: Record<string, numbe
           )}
 
           {/* Month labels underneath aligned with columns */}
-          <div className="flex text-[11px] text-text-3 font-medium select-none">
+          <div className="grid w-full grid-cols-[repeat(53,minmax(0,1fr))] gap-x-[3px] text-[10px] text-text-3 font-medium select-none">
             {cols.map((col) => (
-              <div key={col.weekIndex} className="w-[16px] shrink-0 text-left">
+              <div key={col.weekIndex} className="min-w-0 text-left">
                 {col.monthName && (
                   <span className="truncate">{col.monthName}</span>
                 )}
@@ -570,7 +570,7 @@ function ListeningSourcesDonut({ stats, isGlass }: { stats: ListenStats; isGlass
   );
 }
 
-type LeaderboardTimeframe = "all-time" | "month" | "week";
+type LeaderboardTimeframe = "day" | "week" | "month" | "year" | "all-time";
 
 interface LeaderboardUser {
   id: string;
@@ -611,95 +611,79 @@ function LeaderboardWidget({
 
   return (
     <div
-      className={cn(
-        "flex flex-col gap-5 rounded-2xl border p-4 sm:p-6 shadow-2xl overflow-hidden relative",
-        isGlass
-          ? "bg-surface-1/75 backdrop-blur-xl border-white/15"
-          : "bg-black border-white/10",
-      )}
+      className="flex min-w-0 flex-col gap-5"
     >
-      {/* Timeframe selector header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/5 pb-4">
-        <div className="flex items-center gap-2.5">
-          <Trophy size={18} className="text-yellow-400" />
-          <span className="font-syncopate uppercase tracking-wider text-xs md:text-sm font-bold text-text-1">
-            {t("stats.leaderboardTitle", "TOP LISTENERS")}
-          </span>
-        </div>
+      <div className="flex items-center gap-2.5">
+        <Trophy size={18} className="text-yellow-400" />
+        <span className="font-syncopate uppercase tracking-wider text-xs md:text-sm font-bold text-text-1">
+          {t("stats.leaderboardTitle", "TOP LISTENERS")}
+        </span>
+      </div>
 
-        <div
-          className={cn(
-            "flex items-center gap-1 p-1 rounded-xl border self-start sm:self-auto",
-            isGlass
-              ? "bg-surface-2/60 border-white/10"
-              : "bg-surface-1 border-white/5",
-          )}
-        >
+      <div className="grid min-w-0 gap-4 lg:grid-cols-[10rem_minmax(0,1fr)]">
+        <nav aria-label={t("stats.leaderboardPeriods", "Leaderboard period")} className="flex divide-x divide-white/10 overflow-x-auto lg:flex-col lg:divide-x-0 lg:divide-y">
           {(
             [
-              ["all-time", t("stats.timeAll", "All Time")],
-              ["month", t("stats.timeMonth", "This Month")],
+              ["day", t("stats.timeDay", "Today")],
               ["week", t("stats.timeWeek", "This Week")],
+              ["month", t("stats.timeMonth", "This Month")],
+              ["year", t("stats.timeYear", "This Year")],
+              ["all-time", t("stats.timeAll", "All Time")],
             ] as const
           ).map(([key, label]) => (
             <button
               key={key}
               type="button"
+              aria-pressed={timeframe === key}
               onClick={() => setTimeframe(key)}
               className={cn(
-                "h-7 px-3 rounded-lg text-xs font-semibold tracking-wide transition-colors cursor-pointer whitespace-nowrap",
-                timeframe === key
-                  ? "bg-text-1 text-black font-bold shadow"
-                  : "text-text-3 hover:text-text-1 hover:bg-surface-2"
+                "relative flex h-10 shrink-0 items-center px-3 text-left text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap lg:w-full",
+                timeframe === key ? "text-accent" : "text-text-3 hover:text-text-1",
               )}
             >
+              {timeframe === key && <span className="absolute inset-y-2 left-0 w-0.5 bg-accent" />}
               {label}
             </button>
           ))}
+        </nav>
+
+        <div className={cn("min-w-0 overflow-hidden border", isGlass ? "border-white/15" : "border-white/10")}>
+          <div className="flex items-center gap-2 border-b border-white/10 px-3 py-2 text-[11px] text-text-3">
+            <span className="min-w-0 flex-1">{timeframe === "day" ? t("stats.timeDay") : timeframe === "week" ? t("stats.timeWeek") : timeframe === "month" ? t("stats.timeMonth") : timeframe === "year" ? t("stats.timeYear") : t("stats.timeAll")}</span>
+          </div>
+          <div className="min-h-24">
+            {error ? <ErrorNote message={t(error)} onRetry={() => setAttempt((n) => n + 1)} /> : !data ? <CenteredSpinner /> : !users.length ? <p className="p-4 text-sm text-text-3">{t("stats.leaderboardEmpty")}</p> : null}
+            {users.length > 0 && (
+              <div className="flex flex-col divide-y divide-white/10">
+                {users.map((u) => (
+                  <div key={u.id} className="flex min-w-0 items-center gap-3 px-3 py-2.5">
+                    <span className={cn("w-8 shrink-0 text-center font-mono text-sm font-bold tabular-nums", u.rank === 1 ? "text-accent" : "text-text-3")}>
+                      {String(u.rank).padStart(2, "0")}
+                    </span>
+                    {(u.avatarUrl || u.avatar) ? <img src={u.avatarUrl || u.avatar || ""} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" loading="lazy"/> : <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface-2 text-xs font-bold text-text-2">{u.name.slice(0, 1).toUpperCase()}</div>}
+                    <div className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium text-text-1">{u.name}</span>
+                      {u.hasPremium === true && <span className="text-[10px] font-semibold text-accent">PREMIUM</span>}
+                    </div>
+                    <span className="shrink-0 text-sm font-semibold tabular-nums text-text-2">{hours(u.seconds, isRu)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      {error?<ErrorNote message={t(error)} onRetry={()=>setAttempt(n=>n+1)}/>:!data?<CenteredSpinner/>:!users.length?<p className="text-sm text-text-3">{t('stats.leaderboardEmpty')}</p>:null}
-      {syncFailed&&<p className="text-xs text-text-3">{t('stats.leaderboardSyncFailed')}</p>}
-      {/* One consistent rank list is easier to scan on desktop and mobile. */}
-      {users.length > 0 && (
-        <div
-          className={cn(
-            "flex flex-col divide-y divide-white/5 overflow-hidden border-y",
-            isGlass
-              ? "border-white/10 bg-surface-1/30"
-              : "border-white/5 bg-black/20",
-          )}
-        >
-          {users.map((u) => (
-            <div key={u.id} className={cn("flex items-center gap-3 px-2 py-3 transition-colors", yoxiumUser?.discordId === u.id && "bg-accent/[0.07]")}>
-              <span className={cn("w-8 shrink-0 text-center font-mono text-sm font-bold tabular-nums", u.rank === 1 ? "text-accent" : "text-text-3")}>
-                {String(u.rank).padStart(2, "0")}
-              </span>
-              {(u.avatarUrl || u.avatar) ? <img src={u.avatarUrl || u.avatar || ""} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" loading="lazy"/> : <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface-2 text-xs font-bold text-text-2">{u.name.slice(0, 1).toUpperCase()}</div>}
-              <div className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium text-text-1">{u.name}</span>
-                {u.hasPremium === true && <span className="text-[10px] font-semibold text-accent">PREMIUM</span>}
-                {!/premium/i.test(u.badge ?? "") && u.badge && <span className="text-[10px] text-text-3">{u.badge}</span>}
-              </div>
-              <span className="shrink-0 text-sm font-semibold tabular-nums text-text-2">
-                {hours(u.seconds, isRu)}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
+      {syncFailed && <p className="text-xs text-text-3">{t("stats.leaderboardSyncFailed")}</p>}
 
       {/* Current User Status footer */}
-      <div className="flex items-center justify-between gap-3 pt-3 border-t border-white/5 text-xs text-text-3">
-        <span className="flex items-center gap-1.5 truncate">
-          <span className="h-2 w-2 rounded-full bg-accent" />
+      <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-3 text-xs text-text-3">
+        <span className="flex min-w-0 items-center gap-1.5 truncate">
+          <span className="h-2 w-2 shrink-0 rounded-full bg-accent" />
           <span>{t("stats.yourPosition", "Your Activity")}:</span>
-          {yoxiumUser?<span className="font-semibold text-text-1">{currentUserDisplayName}{data?.me?` · #${data.me.rank}`:""}</span>:<Link to="/settings" className="text-text-1 hover:underline">{t("stats.leaderboardLogin")}</Link>}
+          {yoxiumUser ? <span className="truncate font-semibold text-text-1">{currentUserDisplayName}{data?.me ? ` · #${data.me.rank}` : ""}</span> : <Link to="/settings" className="text-text-1 hover:underline">{t("stats.leaderboardLogin")}</Link>}
         </span>
-        <span className="font-bold tabular-nums text-accent shrink-0">
-          {yoxiumUser&&data?.me?hours(data.me.seconds,isRu):"—"}
-        </span>
+        <span className="shrink-0 font-bold tabular-nums text-accent">{yoxiumUser && data?.me ? hours(data.me.seconds, isRu) : "—"}</span>
       </div>
     </div>
   );
@@ -723,60 +707,54 @@ export function Stats() {
 
   const totalSeconds = listeningTotal(stats);
   const totalHours = (totalSeconds / 3600).toFixed(1);
-
   const allTracks = Object.entries(stats.tracks).sort(([, a], [, b]) => b.seconds - a.seconds);
   const topTracks = trackView === "top" ? allTracks.slice(0, 8) : allTracks;
-
   const topContexts = listeningSources(stats);
+  const displayName = user?.displayName || user?.username || t("stats.title");
 
   return (
-    <div className="flex flex-col gap-6 p-4 sm:p-6 fade-in max-w-7xl">
-      <header className={cn("grid gap-5 border p-5 lg:grid-cols-[minmax(15rem,0.65fr)_minmax(0,1fr)]", isGlass ? "border-white/15 bg-surface-1/75" : "border-white/10 bg-black")}>
-        <div className="flex items-center gap-4">
-          {user?.avatar ? <img src={user.avatar} alt="" className="h-20 w-20 shrink-0 rounded-full object-cover"/> : <div className="grid h-20 w-20 shrink-0 place-items-center rounded-full bg-surface-2 text-xl font-bold text-text-2">{(user?.displayName || user?.username || "?").slice(0, 1).toUpperCase()}</div>}
-          <div className="min-w-0"><h1 className="truncate font-syncopate text-xl font-extrabold uppercase tracking-wider text-text-1">{user?.displayName || user?.username || t("stats.title")}</h1><p className="mt-1 text-sm text-text-3">{user?.username ? `@${user.username}` : t("stats.title")}</p><p className="mt-3 text-sm text-text-2">{t("stats.totalHours")}: <span className="font-bold tabular-nums text-text-1">{totalHours} {isRu ? "ч" : "h"}</span></p></div>
-        </div>
-        <div className="min-w-0"><div className="mb-2 flex items-center justify-between gap-3"><span className="text-sm font-semibold text-text-1">{t("stats.topTracks")}</span><div className="flex shrink-0 gap-1 text-xs"><button type="button" onClick={() => setTrackView("top")} className={cn("px-2.5 py-1.5", trackView === "top" ? "bg-white/[0.08] text-text-1" : "text-text-3 hover:text-text-1")}>{t("stats.topTracks", "Топ")}</button><button type="button" onClick={() => setTrackView("all")} className={cn("px-2.5 py-1.5", trackView === "all" ? "bg-white/[0.08] text-text-1" : "text-text-3 hover:text-text-1")}>{t("stats.allTracks", "Все")}</button></div></div>
-        {topTracks.length > 0 ? <div
-            className={cn(
-              "flex max-h-56 flex-col divide-y divide-white/5 overflow-y-auto border p-1 shadow-2xl",
-              isGlass
-                ? "bg-surface-1/75 backdrop-blur-xl border-white/15"
-                : "bg-black border-white/10",
-            )}
-          >
-            {topTracks.map(([key, st], i) => (
-              <div key={key} className="flex items-center gap-2 px-2 py-1.5">
-                <span className="w-4 shrink-0 text-center text-xs font-bold tabular-nums text-text-3">
-                  {i + 1}
-                </span>
-                <Cover src={st.cover} size={30} rounded="rounded" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-medium text-text-1">{st.title}</p>
-                  <p className="truncate text-[11px] text-text-2">{st.artist}</p>
-                </div>
-                <span className="shrink-0 text-[13px] font-semibold tabular-nums text-accent">
-                  {hours(st.seconds, isRu)}
-                </span>
+    <div className="flex max-w-7xl flex-col gap-8 p-4 sm:p-6 fade-in">
+      <div className="grid min-w-0 gap-8 xl:grid-cols-[minmax(0,1.15fr)_minmax(20rem,0.85fr)]">
+        <section className="min-w-0">
+          <header className="mb-6 flex min-w-0 items-center gap-5">
+            {user?.avatar ? <img src={user.avatar} alt="" className="h-28 w-28 shrink-0 rounded-full object-cover sm:h-36 sm:w-36"/> : <div className="grid h-28 w-28 shrink-0 place-items-center rounded-full bg-surface-2 text-3xl font-bold text-text-2 sm:h-36 sm:w-36">{displayName.slice(0, 1).toUpperCase()}</div>}
+            <div className="min-w-0">
+              <h1 className="break-words font-syncopate text-xl font-extrabold uppercase tracking-wider text-text-1 sm:text-2xl">{displayName}</h1>
+              <p className="mt-1 truncate text-sm text-text-3">{user?.username ? `@${user.username}` : t("stats.title")}</p>
+              <p className="mt-3 text-sm text-text-2">{t("stats.totalHours")}: <span className="font-bold tabular-nums text-text-1">{totalHours} {isRu ? "ч" : "h"}</span></p>
+            </div>
+          </header>
+
+          <div className="flex min-w-0 flex-col">
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <span className="text-sm font-semibold text-text-1">{t("stats.topTracks")}</span>
+              <div className="flex shrink-0 divide-x divide-white/10 text-xs">
+                <button type="button" aria-pressed={trackView === "top"} onClick={() => setTrackView("top")} className={cn("px-3 py-1 text-text-3 transition-colors hover:text-text-1", trackView === "top" && "text-accent")}>{t("stats.topTracks", "Топ")}</button>
+                <button type="button" aria-pressed={trackView === "all"} onClick={() => setTrackView("all")} className={cn("px-3 py-1 text-text-3 transition-colors hover:text-text-1", trackView === "all" && "text-accent")}>{t("stats.allTracks", "Все")}</button>
               </div>
-            ))}
-          </div> : <p className="text-sm text-text-3">{t("stats.empty")}</p>}
+            </div>
+            {topTracks.length ? <div className="flex max-h-[34rem] min-w-0 flex-col divide-y divide-white/10 overflow-y-auto">
+              {topTracks.map(([key, track], index) => <div key={key} className="flex min-w-0 items-center gap-2.5 py-2">
+                <span className="w-5 shrink-0 text-center text-xs font-semibold tabular-nums text-text-3">{index + 1}</span>
+                <Cover src={track.cover} size={34} rounded="rounded" />
+                <div className="min-w-0 flex-1"><p className="truncate text-xs font-medium text-text-1">{track.title}</p><p className="truncate text-[11px] text-text-2">{track.artist}</p></div>
+                <span className="shrink-0 text-xs font-semibold tabular-nums text-text-2">{hours(track.seconds, isRu)}</span>
+              </div>)}
+            </div> : <p className="text-sm text-text-3">{t("stats.empty")}</p>}
+          </div>
+        </section>
+
+        <div className="flex min-w-0 flex-col gap-7">
+          <section className="min-w-0"><ListeningActivityWidget days={stats.days} isGlass={isGlass} /></section>
+          {topContexts.length > 0 && <section className="min-w-0 flex flex-col gap-3"><SectionTitle>{t("stats.topSources")}</SectionTitle><ListeningSourcesDonut stats={stats} isGlass={isGlass} /></section>}
         </div>
-      </header>
-      <div className="grid gap-5 xl:grid-cols-2">
-      <section className="flex flex-col gap-4"><SectionTitle>{t("stats.grid")}</SectionTitle><ListeningActivityWidget days={stats.days} isGlass={isGlass} /></section>
-      {topContexts.length > 0 && <section className="flex flex-col gap-4"><SectionTitle>{t("stats.topSources")}</SectionTitle><ListeningSourcesDonut stats={stats} isGlass={isGlass} /></section>}
       </div>
 
-      {/* Leaderboard Section (Placed at the very bottom) */}
-      <section className="flex flex-col gap-4">
+      <section className="flex min-w-0 flex-col gap-4">
         <SectionTitle>{t("stats.leaderboard", "LEADERBOARD")}</SectionTitle>
         <LeaderboardWidget isRu={isRu} isGlass={isGlass} />
       </section>
-
-      {totalSeconds === 0 && (
-        <p className="text-sm text-text-3">{t("stats.empty")}</p>
-      )}
+      {totalSeconds === 0 && <p className="text-sm text-text-3">{t("stats.empty")}</p>}
     </div>
   );
 }

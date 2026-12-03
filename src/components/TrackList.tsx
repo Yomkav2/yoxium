@@ -31,7 +31,7 @@ export const TrackRow = memo(
     const track = useLocalTrack(originalTrack);
     const isMobile = useIsMobile();
     const showPause = isCurrent && isPlaying;
-    const liked = useLikes((state) => showLiked && state.isLiked(track));
+  const liked = useLikes((state) => showLiked && Boolean(track.liked || state.isLiked(track)));
 
     const handleClick = () => {
       if (isCurrent) {
