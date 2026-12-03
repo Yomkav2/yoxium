@@ -4,7 +4,7 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 /** A short hold distinguishes moving a track from playing it or scrolling. */
 export function useTrackReorder(move?: (from: number, to: number) => void) {
   const ref = useRef<HTMLDivElement>(null);
-  const gesture = useRef<{ from: number; to: number; x: number; y: number; id: number; active: boolean } | null>(null);
+  const gesture = useRef<{ from: number; to: number; x: number; y: number; id: number; active: boolean; touch: boolean } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const suppressClick = useRef(false);
   const [target, setTarget] = useState<number | null>(null);
@@ -33,21 +33,30 @@ export function useTrackReorder(move?: (from: number, to: number) => void) {
       if (row.querySelector("[data-track-drag-handle]") && !(e.target as HTMLElement).closest("[data-track-drag-handle]")) return;
       cancel();
       const from = Number(row.dataset.reorderIndex);
-      gesture.current = { from, to: from, x: e.clientX, y: e.clientY, id: e.pointerId, active: false };
-      timer.current = setTimeout(() => {
+      const touch = e.pointerType === "touch";
+      gesture.current = { from, to: from, x: e.clientX, y: e.clientY, id: e.pointerId, active: false, touch };
+      const activate = () => {
         const g = gesture.current;
         if (!g || !ref.current) return;
         g.active = true;
         suppressClick.current = true;
         ref.current.setPointerCapture(g.id);
         setTarget(g.from);
-      }, 350);
+      };
+      if (touch) timer.current = setTimeout(activate, 350);
     },
     onPointerMove: (e: ReactPointerEvent<HTMLDivElement>) => {
       const g = gesture.current;
       if (!g || g.id !== e.pointerId) return;
       if (!g.active) {
-        if (Math.hypot(e.clientX - g.x, e.clientY - g.y) > 8) cancel();
+        const distance = Math.hypot(e.clientX - g.x, e.clientY - g.y);
+        if (distance > 8 && !g.touch) {
+          if (timer.current) clearTimeout(timer.current);
+          g.active = true;
+          suppressClick.current = true;
+          ref.current?.setPointerCapture(g.id);
+          setTarget(g.from);
+        } else if (distance > 8) cancel();
         return;
       }
       e.preventDefault();

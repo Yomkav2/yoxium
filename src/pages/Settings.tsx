@@ -5,6 +5,7 @@ import { useNavigate } from "react-router";
 import { useStations } from "../lib/stations";
 import { ArrowLeftRight, Bug, Check, CloudRain, Copy, ExternalLink, AudioWaveform, FolderDown, FolderOpen, Globe, Image as ImageIcon, Info, Keyboard, KeyRound, Leaf, Loader2, Palette, RefreshCw, RotateCcw, Snowflake, Sparkles, Trash2, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useConfig } from "../lib/config";
@@ -1208,7 +1209,7 @@ function NetworkRoutingCard() {
           </div>
         </div>)}
       </div>
-      {restartOpen && <div className="fixed inset-0 z-[200] grid place-items-center bg-black/75 p-4" role="presentation">
+      {restartOpen && createPortal(<div className="fixed inset-0 z-[9999] grid place-items-center bg-black/75 p-4" role="presentation">
         <div role="dialog" aria-modal="true" aria-labelledby="proxy-restart-title" className="w-full max-w-md border border-white/10 bg-[#080808] p-5 shadow-2xl">
           <h2 id="proxy-restart-title" className="text-base font-semibold text-text-1">{t("settings.proxyRestartTitle", "Перезапустить приложение?")}</h2>
           <p className="mt-2 text-sm text-text-3">{t("settings.proxyRestartHint", "Прокси и новое подключение применятся после перезапуска.")}</p>
@@ -1217,7 +1218,7 @@ function NetworkRoutingCard() {
             <button type="button" onClick={() => void ipc("restart_app").catch(() => {})} className="bg-accent px-3 py-2 text-sm font-semibold text-white">{t("settings.restartNow", "Перезапустить")}</button>
           </div>
         </div>
-      </div>}
+      </div>, document.body)}
     </Card>
   );
 }
@@ -2071,7 +2072,7 @@ export function Settings() {
   }, [activeTab]);
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-6 p-4 sm:p-6 fade-in pb-16">
+    <div className="flex w-full flex-col gap-6 p-4 sm:p-6 fade-in pb-16">
       {/* Page Title & Header */}
       <h1 className="font-syncopate uppercase tracking-wider text-xl sm:text-2xl font-bold text-text-1">
         {activeTab === "about" ? t("settings.title") : t(category?.labelKey ?? "settings.title")}

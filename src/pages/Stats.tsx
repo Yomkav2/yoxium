@@ -580,6 +580,7 @@ interface LeaderboardUser {
   badge?: string | null;
   avatar?: string | null;
   avatarUrl?: string | null;
+  hasPremium?: boolean;
 }
 
 function LeaderboardWidget({
@@ -678,11 +679,8 @@ function LeaderboardWidget({
               {(u.avatarUrl || u.avatar) ? <img src={u.avatarUrl || u.avatar || ""} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" loading="lazy"/> : <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface-2 text-xs font-bold text-text-2">{u.name.slice(0, 1).toUpperCase()}</div>}
               <div className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium text-text-1">{u.name}</span>
-                {u.badge && !/premium/i.test(u.badge) && (
-                  <span className="text-[10px] text-text-3">
-                    {u.badge}
-                  </span>
-                )}
+                {u.hasPremium === true && <span className="text-[10px] font-semibold text-accent">PREMIUM</span>}
+                {!/premium/i.test(u.badge ?? "") && u.badge && <span className="text-[10px] text-text-3">{u.badge}</span>}
               </div>
               <span className="shrink-0 text-sm font-semibold tabular-nums text-text-2">
                 {hours(u.seconds, isRu)}
@@ -733,34 +731,29 @@ export function Stats() {
 
   return (
     <div className="flex flex-col gap-6 p-4 sm:p-6 fade-in max-w-7xl">
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(21rem,0.8fr)]">
-      <div className="flex flex-col gap-5">
-      <header className={cn("flex items-center gap-4 border p-4", isGlass ? "border-white/15 bg-surface-1/75" : "border-white/10 bg-black")}>
-        {user?.avatar ? <img src={user.avatar} alt="" className="h-16 w-16 rounded-full object-cover"/> : <div className="grid h-16 w-16 place-items-center rounded-full bg-surface-2 text-xl font-bold text-text-2">{(user?.displayName || user?.username || "?").slice(0, 1).toUpperCase()}</div>}
-        <div className="min-w-0"><h1 className="truncate font-syncopate text-xl font-extrabold uppercase tracking-wider text-text-1">{user?.displayName || user?.username || t("stats.title")}</h1><p className="mt-1 text-sm text-text-3">{user?.username ? `@${user.username}` : t("stats.title")}</p><p className="mt-2 text-sm text-text-2">{t("stats.totalHours")}: <span className="font-bold tabular-nums text-text-1">{totalHours} {isRu ? "ч" : "h"}</span></p></div>
-      </header>
-      <section className="flex flex-col gap-4"><SectionTitle>{t("stats.grid")}</SectionTitle><ListeningActivityWidget days={stats.days} isGlass={isGlass} /></section>
-      {topContexts.length > 0 && <section className="flex flex-col gap-4"><SectionTitle>{t("stats.topSources")}</SectionTitle><ListeningSourcesDonut stats={stats} isGlass={isGlass} /></section>}
-      </div>
-      <section className="flex min-h-0 flex-col gap-4">
-        <div className="flex items-center justify-between gap-3"><SectionTitle>{t("stats.topTracks")}</SectionTitle><div className="flex shrink-0 gap-1 text-xs"><button type="button" onClick={() => setTrackView("top")} className={cn("px-2.5 py-1.5", trackView === "top" ? "bg-white/[0.08] text-text-1" : "text-text-3 hover:text-text-1")}>{t("stats.topTracks", "Топ")}</button><button type="button" onClick={() => setTrackView("all")} className={cn("px-2.5 py-1.5", trackView === "all" ? "bg-white/[0.08] text-text-1" : "text-text-3 hover:text-text-1")}>{t("stats.allTracks", "Все")}</button></div></div>
+      <header className={cn("grid gap-5 border p-5 lg:grid-cols-[minmax(15rem,0.65fr)_minmax(0,1fr)]", isGlass ? "border-white/15 bg-surface-1/75" : "border-white/10 bg-black")}>
+        <div className="flex items-center gap-4">
+          {user?.avatar ? <img src={user.avatar} alt="" className="h-20 w-20 shrink-0 rounded-full object-cover"/> : <div className="grid h-20 w-20 shrink-0 place-items-center rounded-full bg-surface-2 text-xl font-bold text-text-2">{(user?.displayName || user?.username || "?").slice(0, 1).toUpperCase()}</div>}
+          <div className="min-w-0"><h1 className="truncate font-syncopate text-xl font-extrabold uppercase tracking-wider text-text-1">{user?.displayName || user?.username || t("stats.title")}</h1><p className="mt-1 text-sm text-text-3">{user?.username ? `@${user.username}` : t("stats.title")}</p><p className="mt-3 text-sm text-text-2">{t("stats.totalHours")}: <span className="font-bold tabular-nums text-text-1">{totalHours} {isRu ? "ч" : "h"}</span></p></div>
+        </div>
+        <div className="min-w-0"><div className="mb-2 flex items-center justify-between gap-3"><span className="text-sm font-semibold text-text-1">{t("stats.topTracks")}</span><div className="flex shrink-0 gap-1 text-xs"><button type="button" onClick={() => setTrackView("top")} className={cn("px-2.5 py-1.5", trackView === "top" ? "bg-white/[0.08] text-text-1" : "text-text-3 hover:text-text-1")}>{t("stats.topTracks", "Топ")}</button><button type="button" onClick={() => setTrackView("all")} className={cn("px-2.5 py-1.5", trackView === "all" ? "bg-white/[0.08] text-text-1" : "text-text-3 hover:text-text-1")}>{t("stats.allTracks", "Все")}</button></div></div>
         {topTracks.length > 0 ? <div
             className={cn(
-              "flex max-h-[42rem] flex-col divide-y divide-white/5 overflow-y-auto border p-2 shadow-2xl",
+              "flex max-h-56 flex-col divide-y divide-white/5 overflow-y-auto border p-1 shadow-2xl",
               isGlass
                 ? "bg-surface-1/75 backdrop-blur-xl border-white/15"
                 : "bg-black border-white/10",
             )}
           >
             {topTracks.map(([key, st], i) => (
-              <div key={key} className="flex items-center gap-3 p-3">
-                <span className="w-5 shrink-0 text-center text-[13px] font-bold tabular-nums text-text-3">
+              <div key={key} className="flex items-center gap-2 px-2 py-1.5">
+                <span className="w-4 shrink-0 text-center text-xs font-bold tabular-nums text-text-3">
                   {i + 1}
                 </span>
-                <Cover src={st.cover} size={40} rounded="rounded-lg" />
+                <Cover src={st.cover} size={30} rounded="rounded" />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-text-1">{st.title}</p>
-                  <p className="truncate text-[12px] text-text-2">{st.artist}</p>
+                  <p className="truncate text-xs font-medium text-text-1">{st.title}</p>
+                  <p className="truncate text-[11px] text-text-2">{st.artist}</p>
                 </div>
                 <span className="shrink-0 text-[13px] font-semibold tabular-nums text-accent">
                   {hours(st.seconds, isRu)}
@@ -768,7 +761,11 @@ export function Stats() {
               </div>
             ))}
           </div> : <p className="text-sm text-text-3">{t("stats.empty")}</p>}
-      </section>
+        </div>
+      </header>
+      <div className="grid gap-5 xl:grid-cols-2">
+      <section className="flex flex-col gap-4"><SectionTitle>{t("stats.grid")}</SectionTitle><ListeningActivityWidget days={stats.days} isGlass={isGlass} /></section>
+      {topContexts.length > 0 && <section className="flex flex-col gap-4"><SectionTitle>{t("stats.topSources")}</SectionTitle><ListeningSourcesDonut stats={stats} isGlass={isGlass} /></section>}
       </div>
 
       {/* Leaderboard Section (Placed at the very bottom) */}
