@@ -269,12 +269,19 @@ export default function App() {
   const glassOpacity = useConfig((s) => s.config.glassOpacity ?? 0.4);
   const glassBlur = useConfig((s) => s.config.glassBlur ?? 20);
   const sidebarPosition = useConfig((s) => s.config.sidebarPosition ?? "left");
+  const previousSidebarPosition = useRef(sidebarPosition);
   const playerPosition = useConfig(s => s.config.playerBarPosition ?? "bottom");
   const account = useYoxiumAuth((s) => s.user);
   const [intro, setIntro] = useState<"logo" | "wordmark" | "greeting" | "done">("logo");
   const customFontFamily = useConfig((s) => s.config.customFontFamily);
   const customFontSource = useConfig((s) => s.config.customFontSource);
   const fontSizeScale = useConfig((s) => s.config.fontSizeScale);
+
+  useEffect(() => {
+    if (previousSidebarPosition.current === sidebarPosition) return;
+    previousSidebarPosition.current = sidebarPosition;
+    useQueueDrawer.getState().setOpen(false);
+  }, [sidebarPosition]);
 
   useEffect(() => {
     if (isMini) { setIntro("done"); return; }
