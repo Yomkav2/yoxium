@@ -57,7 +57,7 @@ pub fn save_config(app: AppHandle, state: State<'_, AppState>, config: Config) -
     merged.spotify_client_token = guard.spotify_client_token.clone();
     merged.deezer_arl = guard.deezer_arl.clone();
     merged.deezer_user = guard.deezer_user.clone();
-    merged.vk_token = guard.vk_token.clone();
+    merged.vk_cookie = guard.vk_cookie.clone();
     merged.vk_user_id = guard.vk_user_id;
     merged.vk_user = guard.vk_user.clone();
     merged.ytmusic_cookie = guard.ytmusic_cookie.clone();
@@ -282,7 +282,7 @@ pub async fn home_feed(state: State<'_, AppState>, widgets: Option<Vec<HomeWidge
     };
     let ytmusic_sections_future = async { state.ytmusic.home_sections().await.ok() };
     let vk_audio_future = async {
-        if cfg.vk_token.is_some() {
+        if cfg.vk_cookie.is_some() {
             state.vk.user_audio(20, 0).await.ok()
         } else {
             None
@@ -290,7 +290,7 @@ pub async fn home_feed(state: State<'_, AppState>, widgets: Option<Vec<HomeWidge
     };
     let vk_playlists_future = async {
         if !want_playlists { return None; }
-        if cfg.vk_token.is_some() {
+        if cfg.vk_cookie.is_some() {
             state.vk.user_playlists(20, 0).await.ok()
         } else {
             None
@@ -990,7 +990,19 @@ pub async fn choose_download_dir(current_dir: Option<String>) -> Result<Option<S
     #[cfg(any(target_os = "android", target_os = "ios"))]
     {
         let _ = current_dir;
-        Err("Folder picker is not supported on mobile devices".into())
+        #[cfg(target_os = "android")]
+        {
+            crate::android_bridge::start_download_folder_picker()?;
+            for _ in 0..600 {
+                tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+                let result = crate::android_bridge::poll_download_folder_picker()?;
+                if result == "__CANCELLED__" { return Ok(None); }
+                if result != "__PENDING__" { return Ok(Some(result)); }
+            }
+            Err("Folder selection timed out".into())
+        }
+        #[cfg(target_os = "ios")]
+        { Err("Folder picker is not supported on iOS".into()) }
     }
 }
 
@@ -1044,7 +1056,8 @@ pub async fn save_track(app: AppHandle, state: State<'_, AppState>, track: Track
     let filename = crate::download::track_filename(&track);
     #[cfg(target_os = "android")]
     {
-        return crate::android_bridge::save_download(&bytes, &filename, "audio/mpeg");
+        let folder_uri = state.config.lock().unwrap().download_dir.clone();
+        return crate::android_bridge::save_download(&bytes, &filename, "audio/mpeg", folder_uri.as_deref());
     }
     #[cfg(not(target_os = "android"))]
     let _ = app;
@@ -1127,7 +1140,8 @@ pub async fn download_playlist_zip(
     #[cfg(target_os = "android")]
     {
         let _ = app;
-        return crate::android_bridge::save_download(&archive, &zip_filename, "application/zip");
+        let folder_uri = state.config.lock().unwrap().download_dir.clone();
+        return crate::android_bridge::save_download(&archive, &zip_filename, "application/zip", folder_uri.as_deref());
     }
     #[cfg(not(target_os = "android"))]
     {
@@ -1916,7 +1930,7 @@ fn parse_semver(s: &str) -> Option<(u64, u64, u64)> {
 }
 
 #[tauri::command]
-pub async fn check_for_updates(state: State<'_, AppState>) -> Result<Option<UpdateInfo>, String> {
+pub async fn check_for_updates(state: State<'_, AppState>, force: Option<bool>) -> Result<Option<UpdateInfo>, String> {
     let filename = if cfg!(target_os = "android") { "yoxium.apk" }
         else if cfg!(target_os = "windows") { "yoxium-windows.exe" } else { "yoxium-linux" };
     // A desktop-only release must not advertise an unchanged APK as a newer Android build.
@@ -1934,7 +1948,7 @@ pub async fn check_for_updates(state: State<'_, AppState>) -> Result<Option<Upda
     }
 
     let json: serde_json::Value = resp.json().await.map_err(|e| e.to_string())?;
-    let last_known = state.config.lock().unwrap().last_download_commit.clone();
+    let last_known = if force.unwrap_or(false) { None } else { state.config.lock().unwrap().last_download_commit.clone() };
     Ok(update_from_history(&json, env!("CARGO_PKG_VERSION"), last_known.as_deref(), filename))
 }
 
@@ -2972,25 +2986,10 @@ pub async fn deezer_chart(state: State<'_, AppState>, limit: Option<u32>) -> Res
 // ── VK Music commands ─────────────────────────────────────────────────
 
 #[tauri::command]
-pub async fn vk_login(
-    app: AppHandle,
-    state: State<'_, AppState>,
-    token: String,
-) -> Result<crate::providers::vk::VkUser, String> {
-    let user = state.vk.validate_token(&token).await?;
-    let mut cfg = state.config.lock().unwrap();
-    cfg.vk_token = Some(token);
-    cfg.vk_user_id = Some(user.id);
-    cfg.vk_user = Some(user.clone());
-    config::save(&app, &cfg)?;
-    Ok(user)
-}
-
-#[tauri::command]
 pub async fn vk_logout(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
-    state.vk.set_credentials(None, None).await;
+    state.vk.set_session(None, None).await;
     let mut cfg = state.config.lock().unwrap();
-    cfg.vk_token = None;
+    cfg.vk_cookie = None;
     cfg.vk_user_id = None;
     cfg.vk_user = None;
     config::save(&app, &cfg)?;
@@ -2998,48 +2997,18 @@ pub async fn vk_logout(app: AppHandle, state: State<'_, AppState>) -> Result<(),
 }
 
 #[tauri::command]
-pub async fn vk_oauth_start(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
-    let port = state.media_port;
+pub async fn vk_web_login_start(app: AppHandle, _state: State<'_, AppState>) -> Result<(), String> {
     use tauri::webview::WebviewWindowBuilder;
     use tauri::WebviewUrl;
-    let auth_url = "https://oauth.vk.com/authorize?client_id=2685278&scope=audio,offline&redirect_uri=https://oauth.vk.com/blank.html&display=page&response_type=token&revoke=1";
-    let script = format!(
-        r#"(function(){{
-  if (window.__yoxVkHook) return;
-  window.__yoxVkHook = 1;
-  function check() {{
-    try {{
-      const hash = window.location.hash || "";
-      const search = window.location.search || "";
-      const text = hash + "&" + search;
-      if (text.indexOf("access_token=") !== -1) {{
-        const m = text.match(/access_token=([^&]+)/);
-        const u = text.match(/user_id=([^&]+)/);
-        if (m && m[1] && !window.__yoxSent) {{
-          window.__yoxSent = 1;
-          const token = decodeURIComponent(m[1]);
-          const uid = u ? decodeURIComponent(u[1]) : "";
-          const target = 'http://127.0.0.1:{port}/vk-auth?token=' + encodeURIComponent(token) + '&user_id=' + encodeURIComponent(uid);
-          try {{ new Image().src = target; }} catch(e) {{}}
-          setTimeout(function(){{ window.location.href = target; }}, 200);
-        }}
-      }}
-    }} catch(e) {{}}
-  }}
-  setInterval(check, 400);
-  check();
-}})();"#,
-        port = port
-    );
+    let auth_url = "https://vk.ru/";
     #[cfg(target_os = "android")]
-    crate::android_bridge::open_auth("vk-auth", auth_url, &script)?;
+    crate::android_bridge::open_auth("vk-auth", auth_url, "")?;
     #[cfg(not(target_os = "android"))]
     {
         let url = WebviewUrl::External(auth_url.parse().unwrap());
         WebviewWindowBuilder::new(&app, "vk-auth", url)
             .title("Yoxium — VK Музыка")
             .inner_size(760.0, 820.0)
-            .initialization_script(&script)
             .build()
             .map_err(|e| e.to_string())?;
     }
@@ -3047,28 +3016,27 @@ pub async fn vk_oauth_start(app: AppHandle, state: State<'_, AppState>) -> Resul
 }
 
 #[tauri::command]
-pub async fn vk_oauth_poll(
+pub async fn vk_web_login_poll(
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<Option<crate::providers::vk::VkUser>, String> {
-    let Some(payload) = crate::media_server::take_vk_auth() else {
-        #[cfg(target_os = "android")]
+    #[cfg(target_os = "android")]
+    let cookie = {
         if !crate::android_bridge::auth_open("vk-auth") { return Err("window_closed".into()); }
-        #[cfg(not(target_os = "android"))]
-        if app.get_webview_window("vk-auth").is_none() {
-            return Err("window_closed".into());
-        }
-        return Ok(None);
+        crate::android_bridge::auth_cookies("vk-auth", "https://vk.ru/")?.unwrap_or_default()
     };
-
-    let user = state.vk.validate_token(&payload.token).await.map_err(|e| {
-        let _ = app.get_webview_window("vk-auth").map(|w| w.close());
-        e
-    })?;
+    #[cfg(not(target_os = "android"))]
+    let cookie = {
+        let Some(window) = app.get_webview_window("vk-auth") else { return Err("window_closed".into()); };
+        let url = tauri::Url::parse("https://vk.ru/").map_err(|e| e.to_string())?;
+        window.cookies_for_url(url).map_err(|e| e.to_string())?.into_iter().map(|c| format!("{}={}", c.name(), c.value())).collect::<Vec<_>>().join("; ")
+    };
+    if cookie.is_empty() || !cookie.split(';').any(|p| p.trim().starts_with("remixsid=")) { return Ok(None); }
+    let user = state.vk.validate_session(&cookie).await?;
 
     {
         let mut cfg = state.config.lock().unwrap();
-        cfg.vk_token = Some(payload.token);
+        cfg.vk_cookie = Some(cookie);
         cfg.vk_user_id = Some(user.id);
         cfg.vk_user = Some(user.clone());
         config::save(&app, &cfg)?;
@@ -3084,16 +3052,16 @@ pub async fn vk_status(state: State<'_, AppState>) -> Result<Option<crate::provi
     if let Some(user) = state.vk.get_user().await {
         return Ok(Some(user));
     }
-    let (token, saved_user) = {
+    let cookie = {
         let cfg = state.config.lock().unwrap();
-        (cfg.vk_token.clone(), cfg.vk_user.clone())
+        cfg.vk_cookie.clone()
     };
-    if let Some(token) = token {
-        if let Ok(user) = state.vk.validate_token(&token).await {
+    if let Some(cookie) = cookie {
+        if let Ok(user) = state.vk.validate_session(&cookie).await {
             return Ok(Some(user));
         }
     }
-    Ok(saved_user)
+    Ok(None)
 }
 
 #[tauri::command]

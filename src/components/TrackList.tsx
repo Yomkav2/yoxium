@@ -185,7 +185,7 @@ export function TrackList({ tracks, isPlaying, onPlay, albumId, onReorder, compa
 
   const listRef = useTrackReveal(tracks, limit, setLimit, 60);
 
-  const { rootProps, rowProps } = useTrackReorder(onReorder);
+  const { rootProps, rowProps } = useTrackReorder(onReorder, listRef);
   const displayed = tracks.length > 60 ? tracks.slice(0, limit) : tracks;
 
   return (

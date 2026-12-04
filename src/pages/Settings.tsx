@@ -28,6 +28,7 @@ import type { SoundCloudUser, SpotifyUser, ZenLayout } from "../lib/types";
 import { cn } from "../lib/format";
 import {
   ACCENT_PRESETS,
+  APP_THEMES,
   DEFAULT_ACCENT,
   DEFAULT_WAVE_CUSTOM_COLORS,
   WAVE_PRESET_IDS,
@@ -59,31 +60,15 @@ function Card({ children, className }: { children: React.ReactNode; className?: 
   return <div className={cn("rounded-xl glass-surface bg-surface-1 p-4 raised", className)}>{children}</div>;
 }
 
-function ZenLayoutOption({
-  value,
-  label,
-  current,
-  onPick,
-}: {
-  value: ZenLayout;
-  label: string;
-  current: ZenLayout;
-  onPick: (v: ZenLayout) => void;
+function SettingsSelect({ value, options, onChange, className }: {
+  value: string;
+  options: { value: string; label: string }[];
+  onChange: (value: string) => void;
+  className?: string;
 }) {
-  const active = current === value;
-  return (
-    <button
-      onClick={() => onPick(value)}
-      className={cn(
-        "h-9 rounded-lg px-4 text-[13px] font-medium raised transition-colors",
-        active
-          ? "bg-text-1 text-black"
-          : "bg-surface-2 text-text-2 hover:bg-surface-3 hover:text-text-1",
-      )}
-    >
-      {label}
-    </button>
-  );
+  return <select value={value} onChange={(event) => onChange(event.target.value)} className={cn("h-9 min-w-40 max-w-full rounded-lg border border-white/10 bg-surface-2 px-3 text-[13px] text-text-1 outline-none focus:border-white/20", className)}>
+    {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+  </select>;
 }
 
 function DiscordIcon({ size = 16, className }: { size?: number; className?: string }) {
@@ -873,11 +858,8 @@ function DeezerCard() {
 function VkCard() {
   const { t } = useTranslation();
   const toast = useToast((s) => s.show);
-  const { user, checked, login, logout, refresh } = useVk();
-  const [tokenInput, setTokenInput] = useState("");
-  const [busy, setBusy] = useState(false);
+  const { user, checked, logout, refresh } = useVk();
   const [browserBusy, setBrowserBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     void refresh();
@@ -886,11 +868,11 @@ function VkCard() {
   const doBrowserLogin = async () => {
     setBrowserBusy(true);
     try {
-      await ipc("vk_oauth_start");
+      await ipc("vk_web_login_start");
       const started = Date.now();
       while (Date.now() - started < 180_000) {
         await new Promise((r) => setTimeout(r, 800));
-        const result = await ipc<{ name: string } | null>("vk_oauth_poll").catch((error: unknown) => {
+        const result = await ipc<{ name: string } | null>("vk_web_login_poll").catch((error: unknown) => {
           if (String(error).includes("window_closed")) throw error;
           return null;
         });
@@ -908,24 +890,6 @@ function VkCard() {
       toast(t("settings.authError", "Окно входа было закрыто"));
     } finally {
       setBrowserBusy(false);
-    }
-  };
-
-  const handleConnect = async () => {
-    const val = tokenInput.trim();
-    if (!val) return;
-    setBusy(true);
-    setFailed(false);
-    try {
-      await login(val);
-      setTokenInput("");
-      void useLikes.getState().load();
-      toast(t("settings.vkConnected", "VK Music connected!"));
-    } catch {
-      setFailed(true);
-      toast(t("settings.vkFailed", "Failed to connect VK Music account"));
-    } finally {
-      setBusy(false);
     }
   };
 
@@ -979,49 +943,6 @@ function VkCard() {
             {browserBusy ? t("settings.browserWaiting", "Ожидание входа…") : t("settings.browserLogin", "Войти через браузер")}
           </button>
 
-          <details className="group pt-1">
-            <summary className="cursor-pointer list-none text-[12px] font-medium text-text-3 transition-colors hover:text-text-2">
-              {t("settings.manualInput", "Ввести токен вручную")}
-            </summary>
-            <div className="mt-2.5 flex flex-col gap-2">
-              <p className="text-[12px] leading-relaxed text-text-3">
-                {t(
-                  "settings.vkTokenHint",
-                  "Enter your Kate Mobile or VK user access token with audio scope (vk1.a...)."
-                )}
-              </p>
-              <div className="flex gap-2">
-                <input
-                  type="password"
-                  value={tokenInput}
-                  onChange={(e) => {
-                    setTokenInput(e.target.value);
-                    setFailed(false);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") void handleConnect();
-                  }}
-                  placeholder="vk1.a.xxxx..."
-                  spellCheck={false}
-                  className={cn(
-                    "h-10 flex-1 rounded-lg bg-surface-2 px-3.5 text-sm text-text-1 outline-none raised",
-                    "placeholder:text-text-3 focus:ring-1 focus:ring-white/15",
-                    failed && "ring-1 ring-accent"
-                  )}
-                />
-                <button
-                  onClick={() => void handleConnect()}
-                  disabled={busy || !tokenInput.trim()}
-                  className="h-10 shrink-0 rounded-lg bg-surface-3 px-5 text-sm font-semibold text-text-1 raised transition-colors hover:bg-elevated disabled:cursor-default disabled:text-text-3"
-                >
-                  {busy ? <Loader2 size={15} className="animate-spin" /> : t("settings.connect")}
-                </button>
-              </div>
-              {failed && (
-                <p className="text-[13px] text-accent-strong">{t("settings.invalidToken")}</p>
-              )}
-            </div>
-          </details>
         </>
       )}
     </Card>
@@ -1260,23 +1181,7 @@ function BackgroundCard() {
       </div>
 
       {/* Style selector pills */}
-      <div className="flex flex-wrap gap-2">
-        {(["default", "glass", "dynamic"] as const).map((style) => (
-          <button
-            key={style}
-            type="button"
-            onClick={() => update({ bgStyle: style })}
-            className={cn(
-              "h-9 rounded-lg px-4 text-[13px] font-medium raised transition-colors",
-              bgStyle === style
-                ? "bg-text-1 text-black font-semibold shadow-sm"
-                : "bg-surface-2 text-text-2 hover:bg-surface-3 hover:text-text-1",
-            )}
-          >
-            {t(`settings.bgStyles.${style}`)}
-          </button>
-        ))}
-      </div>
+      <SettingsSelect value={bgStyle} options={(["default", "glass", "dynamic"] as const).map((style) => ({ value: style, label: t(`settings.bgStyles.${style}`) }))} onChange={(value) => update({ bgStyle: value as "default" | "glass" | "dynamic" })} />
 
       {/* Options for "glass" style */}
       {bgStyle === "glass" && (
@@ -1577,28 +1482,7 @@ function WeatherCard() {
             <p className="mt-0.5 text-[13px] text-text-2">{t("settings.weatherAtmosphereHint", "Atmospheric animated effects behind interface panels.")}</p>
           </div>
         </div>
-        <div className="flex flex-wrap gap-1.5 shrink-0">
-          {weatherOptions.map((opt) => {
-            const Icon = opt.icon;
-            const active = effect === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => update({ weatherEffect: opt.id })}
-                className={cn(
-                  "flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold raised transition-colors cursor-pointer",
-                  active
-                    ? "bg-text-1 text-black font-bold"
-                    : "bg-surface-2 text-text-2 hover:bg-surface-3 hover:text-text-1"
-                )}
-              >
-                <Icon size={14} />
-                <span>{opt.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        <SettingsSelect value={effect} options={weatherOptions.map(({ id, label }) => ({ value: id, label }))} onChange={(value) => update({ weatherEffect: value as "none" | "rain" | "snow" | "leaves" })} />
       </div>
 
       {isEnabled && (
@@ -1717,44 +1601,14 @@ function VisualizerCard() {
           {/* Style */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <p className="text-[13px] text-text-2">{t("settings.visualizerStyle")}</p>
-            <div className="flex flex-wrap gap-2">
-              {(["bars", "pulse", "circle"] as const).map((s) => (
-                <button
-                  key={s}
-                  onClick={() => update({ visualizerStyle: s })}
-                  className={cn(
-                    "h-9 rounded-lg px-3.5 text-[13px] font-medium raised transition-colors",
-                    (config.visualizerStyle ?? "bars") === s
-                      ? "bg-text-1 text-black font-semibold"
-                      : "bg-surface-2 text-text-2 hover:bg-surface-3 hover:text-text-1",
-                  )}
-                >
-                  {t(`settings.visualizerStyles.${s}`)}
-                </button>
-              ))}
-            </div>
+            <SettingsSelect value={config.visualizerStyle ?? "bars"} options={(["bars", "pulse", "circle"] as const).map((value) => ({ value, label: t(`settings.visualizerStyles.${value}`) }))} onChange={(value) => update({ visualizerStyle: value as "bars" | "pulse" | "circle" })} />
           </div>
 
           {/* Position (only relevant for bars) */}
           {(config.visualizerStyle ?? "bars") === "bars" && (
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <p className="text-[13px] text-text-2">{t("settings.visualizerPosition")}</p>
-              <div className="flex flex-wrap gap-1.5">
-                {(["bottom", "top", "left", "right", "edges"] as const).map((p) => (
-                  <button
-                    key={p}
-                    onClick={() => update({ visualizerPosition: p })}
-                    className={cn(
-                      "h-8.5 rounded-lg px-3 text-[12px] font-medium raised transition-colors",
-                      position === p
-                        ? "bg-text-1 text-black font-semibold"
-                        : "bg-surface-2 text-text-2 hover:bg-surface-3 hover:text-text-1",
-                    )}
-                  >
-                    {t(`settings.visualizerPos.${p}`)}
-                  </button>
-                ))}
-              </div>
+              <SettingsSelect value={position} options={(["bottom", "top", "left", "right", "edges"] as const).map((value) => ({ value, label: t(`settings.visualizerPos.${value}`) }))} onChange={(value) => update({ visualizerPosition: value as "bottom" | "top" | "left" | "right" | "edges" })} />
             </div>
           )}
 
@@ -1896,7 +1750,7 @@ function AboutVersionRow() {
   const toast = useToast((s) => s.show);
 
   const handleCheckUpdate = async () => {
-    await check(false);
+    await check(false, true);
     const up = useUpdater.getState().update;
     if (!up) {
       toast(t("update.latest", "You have the latest version"));
@@ -1907,7 +1761,7 @@ function AboutVersionRow() {
     <div className="flex items-center justify-between gap-3 border-t border-white/5 pt-3">
       <div className="flex items-center gap-3 min-w-0">
         <Info size={16} className="shrink-0 text-text-3" />
-        <p className="text-[13px] text-text-2">Yoxium — v0.6.24</p>
+        <p className="text-[13px] text-text-2">Yoxium — v0.6.25</p>
       </div>
       <button
         type="button"
@@ -2010,17 +1864,17 @@ function DownloadDirectoryCard() {
             )}
           />
 
+          <button
+            type="button"
+            onClick={() => void handleBrowse()}
+            className="h-10 px-3.5 rounded-lg bg-surface-2 hover:bg-surface-3 text-text-1 text-xs font-semibold raised border border-white/10 transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer"
+          >
+            <FolderDown size={15} />
+            <span>{t(isMobile ? "settings.chooseFolder" : "settings.browse", isMobile ? "Выбрать папку" : "Обзор")}</span>
+          </button>
+
           {!isMobile && (
             <>
-              <button
-                type="button"
-                onClick={() => void handleBrowse()}
-                className="h-10 px-3.5 rounded-lg bg-surface-2 hover:bg-surface-3 text-text-1 text-xs font-semibold raised border border-white/10 transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer"
-              >
-                <FolderDown size={15} />
-                <span>{t("settings.browse")}</span>
-              </button>
-
               <button
                 type="button"
                 onClick={handleOpenFolder}
@@ -2045,11 +1899,7 @@ function DownloadDirectoryCard() {
           )}
         </div>
 
-        {isMobile && (
-          <p className="text-[12px] text-text-3">
-            {t("settings.androidDownloadsNote")}
-          </p>
-        )}
+        {isMobile && <p className="text-[12px] text-text-3">{t("settings.androidDownloadsNote")}</p>}
       </div>
     </Card>
   );
@@ -2284,17 +2134,7 @@ export function Settings() {
               <div>
                 <p className="text-sm font-medium text-text-1">{t("settings.zenLayout")}</p>
               </div>
-              <div className="flex flex-wrap gap-2">
-                {(["cover", "lyrics", "queue"] as ZenLayout[]).map((v) => (
-                  <ZenLayoutOption
-                    key={v}
-                    value={v}
-                    current={config.zenLayout}
-                    onPick={(zenLayout) => update({ zenLayout })}
-                    label={t(`settings.zen${v[0].toUpperCase()}${v.slice(1)}`)}
-                  />
-                ))}
-              </div>
+              <SettingsSelect value={config.zenLayout} options={(["cover", "lyrics", "queue"] as ZenLayout[]).map((value) => ({ value, label: t(`settings.zen${value[0].toUpperCase()}${value.slice(1)}`) }))} onChange={(value) => update({ zenLayout: value as ZenLayout })} />
             </Card>
             <ZenAppearanceSettings />
           </SubSection>
@@ -2316,12 +2156,29 @@ export function Settings() {
 
       {activeTab === "style" && (
         <div className="flex flex-col gap-6 fade-in">
-          <SubSection title={t("settings.subTheme", "Color Palette & Accents")}>
+          <SubSection title={t("settings.interfaceTheme", "ТЕМА ИНТЕРФЕЙСА")}>
+            <Card className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+              {APP_THEMES.map((theme) => {
+                const active = (config.appTheme ?? "obsidian") === theme.id;
+                return <button key={theme.id} type="button" aria-pressed={active} onClick={() => update({ appTheme: theme.id, accentColor: theme.accent })}
+                  className={cn("flex min-w-0 items-center gap-3 border p-3 text-left transition-colors", active ? "border-accent/70 bg-surface-2" : "border-white/10 hover:border-white/25 hover:bg-surface-2/50")}>
+                  <span className="flex h-12 w-16 shrink-0 flex-col justify-between border border-white/10 p-1.5" style={{ backgroundColor: theme.bg }}>
+                    <span className="h-2 w-10" style={{ backgroundColor: theme.surfaces[1] }} />
+                    <span className="flex items-center justify-between"><span className="h-1 w-6" style={{ backgroundColor: theme.surfaces[2] }} /><i className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: theme.accent }} /></span>
+                  </span>
+                  <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-semibold text-text-1">{i18n.language.startsWith("ru") ? theme.name : theme.nameEn}</span><span className="mt-0.5 block truncate text-[11px] text-text-3">{i18n.language.startsWith("ru") ? theme.caption : theme.captionEn}</span></span>
+                  {active && <Check size={15} className="shrink-0 text-accent" />}
+                </button>;
+              })}
+            </Card>
+          </SubSection>
+
+          <SubSection title={t("settings.subTheme", "Цвета и акцент")}>
             {/* Accent Color Card */}
             <Card className="flex flex-col gap-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <p className="text-sm font-medium text-text-1">{t("settings.accent")}</p>
+                  <p className="text-sm font-medium text-text-1">{t("settings.accentColor", "Цвет акцента")}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {ACCENT_PRESETS.map((p) => {
@@ -2538,33 +2395,7 @@ export function Settings() {
                   <p className="text-sm font-medium text-text-1">{t("settings.animationStyle")}</p>
                   <p className="mt-0.5 text-[12px] text-text-3">{t("settings.animationStyleHint")}</p>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {(
-                    [
-                      ["smooth", t("settings.animationSmooth")],
-                      ["fast", t("settings.animationFast")],
-                      ["spring", t("settings.animationSpring")],
-                      ["none", t("settings.animationNone")],
-                      ["custom", t("settings.animationCustom")],
-                    ] as const
-                  ).map(([preset, label]) => {
-                    const active = (config.animationPreset ?? "smooth") === preset;
-                    return (
-                      <button
-                        key={preset}
-                        onClick={() => update({ animationPreset: preset })}
-                        className={cn(
-                          "h-9 rounded-lg px-3.5 text-[13px] font-medium raised transition-colors cursor-pointer",
-                          active
-                            ? "bg-text-1 text-black font-semibold"
-                            : "bg-surface-2 text-text-2 hover:bg-surface-3 hover:text-text-1",
-                        )}
-                      >
-                        {label}
-                      </button>
-                    );
-                  })}
-                </div>
+                <SettingsSelect value={config.animationPreset ?? "smooth"} options={[["smooth", t("settings.animationSmooth")], ["fast", t("settings.animationFast")], ["spring", t("settings.animationSpring")], ["none", t("settings.animationNone")], ["custom", t("settings.animationCustom")]].map(([value, label]) => ({ value, label }))} onChange={(value) => update({ animationPreset: value as "smooth" | "fast" | "spring" | "none" | "custom" })} />
               </div>
 
               {/* Custom tuning block when custom is picked */}
@@ -2596,32 +2427,7 @@ export function Settings() {
                       <p className="text-[13px] font-medium text-text-2">{t("settings.animationEasing")}</p>
                       <p className="mt-0.5 text-[11px] text-text-3">{t("settings.animationEasingHint")}</p>
                     </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {(
-                        [
-                          ["smooth", t("settings.animationEasingSmooth")],
-                          ["snappy", t("settings.animationEasingSnappy")],
-                          ["spring", t("settings.animationEasingSpring")],
-                          ["linear", t("settings.animationEasingLinear")],
-                        ] as const
-                      ).map(([easing, label]) => {
-                        const active = (config.customAnimationEasing ?? "smooth") === easing;
-                        return (
-                          <button
-                            key={easing}
-                            onClick={() => update({ customAnimationEasing: easing })}
-                            className={cn(
-                              "h-8 rounded-lg px-3 text-xs font-medium raised transition-colors cursor-pointer",
-                              active
-                                ? "bg-text-1 text-black font-semibold"
-                                : "bg-surface-2 text-text-2 hover:bg-surface-3 hover:text-text-1",
-                            )}
-                          >
-                            {label}
-                          </button>
-                        );
-                      })}
-                    </div>
+                    <SettingsSelect value={config.customAnimationEasing ?? "smooth"} options={[["smooth", t("settings.animationEasingSmooth")], ["snappy", t("settings.animationEasingSnappy")], ["spring", t("settings.animationEasingSpring")], ["linear", t("settings.animationEasingLinear")]].map(([value, label]) => ({ value, label }))} onChange={(value) => update({ customAnimationEasing: value as "smooth" | "snappy" | "spring" | "linear" })} />
                   </div>
                 </div>
               )}
@@ -2686,29 +2492,7 @@ export function Settings() {
                   <p className="text-sm font-medium text-text-1">{t("settings.sidebarPosition")}</p>
                   <p className="mt-0.5 text-[12px] text-text-3">{t("settings.sidebarPositionHint")}</p>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {(
-                    [
-                      ["left", t("settings.sidebarPositionLeft")],
-                      ["right", t("settings.sidebarPositionRight")],
-                      ["top", t("settings.sidebarPositionTop", "Top")],
-                      ["bottom", t("settings.sidebarPositionBottom", "Bottom")],
-                    ] as const
-                  ).map(([pos, label]) => (
-                    <button
-                      key={pos}
-                      onClick={() => update({ sidebarPosition: pos })}
-                      className={cn(
-                        "h-9 rounded-lg px-4 text-[13px] font-medium raised transition-colors cursor-pointer",
-                        (config.sidebarPosition ?? "left") === pos
-                          ? "bg-text-1 text-black font-semibold"
-                          : "bg-surface-2 text-text-2 hover:bg-surface-3 hover:text-text-1",
-                      )}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
+                <SettingsSelect value={config.sidebarPosition ?? "left"} options={[["left", t("settings.sidebarPositionLeft")], ["right", t("settings.sidebarPositionRight")], ["top", t("settings.sidebarPositionTop", "Top")], ["bottom", t("settings.sidebarPositionBottom", "Bottom")]].map(([value, label]) => ({ value, label }))} onChange={(value) => update({ sidebarPosition: value as "left" | "right" | "top" | "bottom" })} />
               </div>
 
               {/* Pinned Visibility */}
@@ -2716,28 +2500,7 @@ export function Settings() {
                 <div>
                   <p className="text-sm font-medium text-text-1">{t("settings.pinVisibility")}</p>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {(
-                    [
-                      ["both", t("settings.pinBoth")],
-                      ["sidebar", t("settings.pinSidebar")],
-                      ["library", t("settings.pinLibrary")],
-                    ] as const
-                  ).map(([mode, label]) => (
-                    <button
-                      key={mode}
-                      onClick={() => update({ pinVisibility: mode })}
-                      className={cn(
-                        "h-9 rounded-lg px-4 text-[13px] font-medium raised transition-colors",
-                        config.pinVisibility === mode
-                          ? "bg-text-1 text-black font-semibold"
-                          : "bg-surface-2 text-text-2 hover:bg-surface-3 hover:text-text-1",
-                      )}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
+                <SettingsSelect value={config.pinVisibility} options={[["both", t("settings.pinBoth")], ["sidebar", t("settings.pinSidebar")], ["library", t("settings.pinLibrary")]].map(([value, label]) => ({ value, label }))} onChange={(value) => update({ pinVisibility: value as "both" | "sidebar" | "library" | "none" })} />
               </div>
 
               {/* Group Pinned Tracks by Service */}

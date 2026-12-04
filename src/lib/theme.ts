@@ -3,6 +3,33 @@ import type React from "react";
 export const DEFAULT_ACCENT = "#ff252f";
 export const DEFAULT_WAVE_CUSTOM_COLORS: [string, string] = ["#ff252f", "#ff252f"];
 
+export const APP_THEMES = [
+  { id: "obsidian", name: "Обсидиан", nameEn: "Obsidian", caption: "Классический AMOLED", captionEn: "Classic AMOLED", bg: "#000000", surfaces: ["#0a0a0a", "#141414", "#1d1d1d", "#242424"], line: "#252525", accent: "#ff252f" },
+  { id: "aurora", name: "Аврора", nameEn: "Aurora", caption: "Глубокий океан", captionEn: "Deep ocean", bg: "#061014", surfaces: ["#0a181e", "#10242b", "#1b323a", "#24414b"], line: "#29414a", accent: "#38bdf8" },
+  { id: "sunset", name: "Закат", nameEn: "Sunset", caption: "Тёплые тона", captionEn: "Warm tones", bg: "#100906", surfaces: ["#1a100b", "#26160e", "#342016", "#41291a"], line: "#493024", accent: "#fb923c" },
+  { id: "emerald", name: "Изумрудный лес", nameEn: "Emerald Forest", caption: "Хвойная глубина", captionEn: "Evergreen depth", bg: "#04110d", surfaces: ["#091a14", "#0e241b", "#173126", "#1e3d30"], line: "#254335", accent: "#34d399" },
+  { id: "amethyst", name: "Аметист", nameEn: "Amethyst", caption: "Фиолетовый сумрак", captionEn: "Violet dusk", bg: "#0b0810", surfaces: ["#130d1c", "#1c1428", "#281c38", "#342548"], line: "#3b2b50", accent: "#a78bfa" },
+  { id: "night-rose", name: "Ночная роза", nameEn: "Night Rose", caption: "Мягкий малиновый", captionEn: "Soft crimson", bg: "#10080b", surfaces: ["#1c0d13", "#28131b", "#371b25", "#47222f"], line: "#4e2935", accent: "#fb7185" },
+  { id: "monolith", name: "Монолит", nameEn: "Monolith", caption: "Максимально нейтральный", captionEn: "Quiet monochrome", bg: "#08090b", surfaces: ["#111317", "#191c21", "#22262c", "#2d323a"], line: "#343941", accent: "#a3a3a3" },
+] as const;
+
+export function applyAppTheme(id?: string | null): void {
+  if (typeof document === "undefined") return;
+  const theme = APP_THEMES.find((item) => item.id === id) ?? APP_THEMES[0];
+  const root = document.documentElement;
+  root.dataset.appTheme = theme.id;
+  root.style.setProperty("--color-bg", theme.bg);
+  root.style.setProperty("--theme-surface-1", theme.surfaces[0]);
+  root.style.setProperty("--theme-surface-2", theme.surfaces[1]);
+  root.style.setProperty("--theme-surface-3", theme.surfaces[2]);
+  root.style.setProperty("--theme-elevated", theme.surfaces[3]);
+  root.style.setProperty("--color-surface-1", theme.surfaces[0]);
+  root.style.setProperty("--color-surface-2", theme.surfaces[1]);
+  root.style.setProperty("--color-surface-3", theme.surfaces[2]);
+  root.style.setProperty("--color-elevated", theme.surfaces[3]);
+  root.style.setProperty("--color-line", theme.line);
+}
+
 export interface AccentPreset {
   id: string;
   color: string;

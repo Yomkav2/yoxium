@@ -22,6 +22,10 @@ class AuthActivity : Activity() {
     private val windows = mutableMapOf<String, WeakReference<AuthActivity>>()
     fun isOpen(label: String) = synchronized(windows) { windows[label]?.get() != null }
     fun close(label: String) { synchronized(windows) { windows[label]?.get() }?.let { it.runOnUiThread { it.finish() } } }
+    fun cookies(label: String, url: String): String? {
+      val activity = synchronized(windows) { windows[label]?.get() } ?: return null
+      return CookieManager.getInstance().getCookie(url)?.takeIf { it.isNotBlank() }
+    }
   }
   private lateinit var web: WebView
   private var label = ""
@@ -55,7 +59,7 @@ class AuthActivity : Activity() {
         override fun onPageFinished(view: WebView, url: String?) {
           CookieManager.getInstance().flush()
           val uri = url?.let { android.net.Uri.parse(it) }
-          if (uri?.host == "127.0.0.1" && uri.path?.let {it.startsWith("/sc-auth") || it.startsWith("/sp-auth") || it.startsWith("/sp-refresh/") || it.startsWith("/yoxi-login") || it.startsWith("/deezer-auth") || it.startsWith("/vk-auth") || it.startsWith("/ytmusic-auth")} == true) finish()
+          if (uri?.host == "127.0.0.1" && uri.path?.let {it.startsWith("/sc-auth") || it.startsWith("/sp-auth") || it.startsWith("/sp-refresh/") || it.startsWith("/yoxi-login") || it.startsWith("/deezer-auth") || it.startsWith("/ytmusic-auth")} == true) finish()
         }
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = request.url.scheme !in listOf("https","http")
       }

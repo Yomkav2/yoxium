@@ -69,7 +69,7 @@ export function TrackCollection({
   const reorder = albumId ? (from: number, to: number) => {
     void useAlbums.getState().reorder(albumId, moveItem(tracks.map((_, i) => i), from, to)).catch(() => toast(t("common.error")));
   } : onReorderTracks;
-  const { rootProps, rowProps } = useTrackReorder(reorder);
+  const { rootProps, rowProps } = useTrackReorder(reorder, gridRef);
 
   const displayedGrid = tracks.length > 48 ? tracks.slice(0, gridLimit) : tracks;
 

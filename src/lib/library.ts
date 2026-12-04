@@ -153,7 +153,7 @@ interface VkState {
   user: VkUser | null;
   checked: boolean;
   refresh: () => Promise<void>;
-  login: (token: string) => Promise<void>;
+  // VK credentials are captured only by the native web session window.
   logout: () => Promise<void>;
 }
 
@@ -168,12 +168,6 @@ export const useVk = create<VkState>((set) => ({
     } catch {
       set({ user: null, checked: true });
     }
-  },
-  login: async (token: string) => {
-    const user = await ipc<VkUser>("vk_login", { token });
-    set({ user, checked: true });
-    await useConfig.getState().load();
-    void useLibrary.getState().load(true);
   },
   logout: async () => {
     await ipc("vk_logout");
@@ -238,7 +232,7 @@ export const useLibrary = create<LibraryState>((set, get) => ({
       config.soundcloudUser,
       config.spotifyToken,
       config.deezerArl,
-      config.vkToken,
+      config.vkUserId,
       config.ytmusicCookie,
       widgets.map(w => [w.kind, w.kind === "chart" ? w.limit : 0]),
     ]);

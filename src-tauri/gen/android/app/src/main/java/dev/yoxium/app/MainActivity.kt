@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.provider.MediaStore
+import android.provider.DocumentsContract
 import android.content.ContentValues
 import android.os.Environment
 import android.webkit.WebView
@@ -29,6 +30,18 @@ class MainActivity : TauriActivity() {
     fun authClosed(label: String) { authRequests.remove(label) }
     private val backgroundAuth = mutableMapOf<String, WebView>()
     private val waiting = mutableListOf<JSONObject>()
+    @Volatile private var downloadFolderResult: String? = "__IDLE__"
+    private val downloadFolderRequest = 7402
+    @JvmStatic fun startDownloadFolderPicker(value: String) {
+      val activity = instance ?: return
+      activity.runOnUiThread {
+        downloadFolderResult = "__PENDING__"
+        activity.startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+          addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        }, downloadFolderRequest)
+      }
+    }
+    @JvmStatic fun pollDownloadFolderPicker(): String = downloadFolderResult ?: "__PENDING__"
     @JvmStatic fun audioCommand(command: String) {
       val activity = instance ?: return
       activity.runOnUiThread {
@@ -65,6 +78,7 @@ class MainActivity : TauriActivity() {
     }
     @JvmStatic fun closeAuth(label: String) { AuthActivity.close(label); instance?.runOnUiThread { backgroundAuth.remove(label)?.destroy(); authClosed(label) } }
     @JvmStatic fun isAuthOpen(label: String): Boolean = authRequests.contains(label) || AuthActivity.isOpen(label)
+    @JvmStatic fun getAuthCookies(label: String, url: String): String? = AuthActivity.cookies(label, url)
     @JvmStatic fun installApk(filePath: String): Boolean {
       val activity = instance ?: return false
       val apk = File(filePath)
@@ -79,10 +93,22 @@ class MainActivity : TauriActivity() {
       // Permission UI is a pending install, not a failed download.
       return true
     }
-    @JvmStatic fun saveDownload(bytes: ByteArray, requestedName: String, mimeType: String): String {
+    @JvmStatic fun saveDownload(bytes: ByteArray, requestedName: String, mimeType: String, folderUri: String): String {
       val activity = instance ?: throw IllegalStateException("Activity is unavailable")
       val safeName = requestedName.substringAfterLast('/').substringAfterLast('\\').replace(Regex("[\\u0000-\\u001f]"), "_")
       if (safeName.isBlank()) throw IllegalArgumentException("Invalid download filename")
+      if (folderUri.isNotBlank()) {
+        val resolver = activity.contentResolver
+        val tree = Uri.parse(folderUri)
+        val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+        val uri = DocumentsContract.createDocument(resolver, parent, mimeType, safeName)
+          ?: throw IllegalStateException("Could not create file in selected folder")
+        try {
+          resolver.openOutputStream(uri)?.use { it.write(bytes) }
+            ?: throw IllegalStateException("Could not open file in selected folder")
+          return uri.toString()
+        } catch (error: Throwable) { resolver.delete(uri, null, null); throw error }
+      }
       if (Build.VERSION.SDK_INT >= 29) {
         val resolver = activity.contentResolver
         val values = ContentValues().apply {
@@ -121,6 +147,17 @@ class MainActivity : TauriActivity() {
     @JvmStatic fun clearMediaNotification() {}
   }
   private var webViewRef: WebView? = null
+  override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+    super.onActivityResult(requestCode, resultCode, data)
+    if (requestCode == downloadFolderRequest) {
+      val uri = data?.data
+      if (resultCode == RESULT_OK && uri != null) {
+        val flags = data.flags and (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        try { contentResolver.takePersistableUriPermission(uri, flags) } catch (_: SecurityException) {}
+        MainActivity.downloadFolderResult = uri.toString()
+      } else MainActivity.downloadFolderResult = "__CANCELLED__"
+    }
+  }
   override fun onCreate(savedInstanceState: Bundle?) {
     instance = this; enableEdgeToEdge(); super.onCreate(savedInstanceState)
     window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.BLACK))

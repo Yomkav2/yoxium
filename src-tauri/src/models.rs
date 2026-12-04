@@ -470,7 +470,7 @@ pub struct Config {
     #[serde(default)]
     pub deezer_user: Option<crate::providers::deezer::DeezerUser>,
     #[serde(default)]
-    pub vk_token: Option<String>,
+    pub vk_cookie: Option<String>,
     #[serde(default)]
     pub vk_user_id: Option<u64>,
     #[serde(default)]
@@ -504,6 +504,9 @@ pub struct Config {
     /// Background style: "default" | "glass" | "dynamic"
     #[serde(default)]
     pub bg_style: Option<String>,
+    /// Application surface palette preset.
+    #[serde(default)]
+    pub app_theme: Option<String>,
     /// Glass mode panel opacity (0.0 - 1.0)
     #[serde(default)]
     pub glass_opacity: Option<f32>,
@@ -654,7 +657,7 @@ impl Default for Config {
             spotify_user: None,
             deezer_arl: None,
             deezer_user: None,
-            vk_token: None,
+            vk_cookie: None,
             vk_user_id: None,
             vk_user: None,
             ytmusic_cookie: None,
@@ -671,6 +674,7 @@ impl Default for Config {
             spatial_audio_width: Some(0.7),
             spatial_audio_bass: Some(0.6),
             bg_style: Some("default".into()),
+            app_theme: Some("obsidian".into()),
             glass_opacity: Some(0.4),
             glass_blur: Some(20.0),
             glass_blur_scene: false,

@@ -227,7 +227,6 @@ export interface AppConfig {
   spotifyToken?: string | null;
   deezerArl?: string | null;
   deezerUser?: DeezerUser | null;
-  vkToken?: string | null;
   vkUserId?: number | null;
   vkUser?: VkUser | null;
   ytmusicCookie?: string | null;
@@ -241,6 +240,7 @@ export interface AppConfig {
   spatialAudioWidth?: number;
   spatialAudioBass?: number;
   bgStyle?: BgStyle;
+  appTheme?: string;
   glassOpacity?: number;
   glassBlur?: number;
   glassBlurScene?: boolean;

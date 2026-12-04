@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useConfig } from "../lib/config";
 import { useStations } from "../lib/stations";
-import { cn } from "../lib/format";
 
 export function WaveStationSettings({value,onChange}:{value?:string[]|null;onChange?:(value:string[])=>void}={}) {
   const { t, i18n } = useTranslation();
@@ -26,7 +25,7 @@ export function WaveStationSettings({value,onChange}:{value?:string[]|null;onCha
     if(onChange)onChange([...next]); else update({ waveModes: [...next] });
   };
   return <div className="mt-3 flex min-w-0 flex-col gap-3">
-    <div className="flex flex-wrap gap-1.5">{(["mood", "activity", "genre"] as const).map((value) => <button type="button" key={value} onClick={() => setCategory(value)} className={cn("rounded-lg px-3 py-1.5 text-xs transition-colors", category === value ? "bg-text-1 text-black" : "bg-surface-2 text-text-2 hover:bg-surface-3")}>{t(`wave.categories.${value}`)}</button>)}</div>
+    <select aria-label={t("wave.filterStations")} value={category} onChange={(event) => setCategory(event.target.value as "mood" | "activity" | "genre")} className="h-9 w-full rounded-lg border border-white/10 bg-surface-2 px-3 text-sm text-text-1 outline-none sm:w-64">{(["mood", "activity", "genre"] as const).map((value) => <option key={value} value={value}>{t(`wave.categories.${value}`)}</option>)}</select>
     <div className="relative"><Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-3" /><input aria-label={t("wave.filterStations")} placeholder={t("wave.filterStations")} value={query} onChange={(e) => setQuery(e.target.value)} className="h-9 w-full rounded-lg border border-white/10 bg-surface-2 pl-9 pr-3 text-sm text-text-1 outline-none focus:border-white/20" /></div>
     <div className="flex flex-wrap items-center gap-3 text-xs text-text-3"><span>{t("wave.selectedCount", { count: stations.filter((s) => selectedSet.has(canonicalWaveSeed(s.seed))).length })}</span><button type="button" onClick={() => change(choices.map((s) => s.seed), true)} className="text-text-2 hover:text-text-1">{t("wave.selectAll")}</button><button type="button" onClick={() => change(choices.map((s) => s.seed), false)} className="text-text-2 hover:text-text-1">{t("wave.clearSelection")}</button></div>
     <div role="listbox" aria-label={t(`wave.categories.${category}`)} aria-multiselectable="true" className="max-h-52 overflow-y-auto overscroll-contain rounded-lg border border-white/10 p-1">

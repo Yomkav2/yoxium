@@ -15,7 +15,7 @@ interface UpdaterState {
   bannerVisible: boolean;
   dialogOpen: boolean;
   checking: boolean;
-  check: (isBackground?: boolean) => Promise<void>;
+  check: (isBackground?: boolean, force?: boolean) => Promise<void>;
   openDialog: () => void;
   closeDialog: () => void;
   dismissBanner: () => void;
@@ -28,11 +28,11 @@ export const useUpdater = create<UpdaterState>((set, get) => ({
   dialogOpen: false,
   checking: false,
 
-  check: async (isBackground = false) => {
+  check: async (isBackground = false, force = false) => {
     if (!inTauri || get().checking) return;
     set({ checking: true });
     try {
-      const res = await ipc<UpdateInfo | null>("check_for_updates");
+      const res = await ipc<UpdateInfo | null>("check_for_updates", { force });
       if (res?.hasUpdate) {
         set({
           update: res,
@@ -43,7 +43,10 @@ export const useUpdater = create<UpdaterState>((set, get) => ({
           checking: false,
         });
       } else {
-        set({ update: null, bannerVisible: false, checking: false });
+        // A manual refresh must not erase a known update if the network returns
+        // an empty/stale history response.
+        if (isBackground) set({ update: null, bannerVisible: false, checking: false });
+        else set({ checking: false });
       }
     } catch {
       set({ checking: false });

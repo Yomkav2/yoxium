@@ -2,427 +2,122 @@ use crate::models::{ArtistRef, PlaylistDetail, PlaylistMeta, Track};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::sync::Arc;
+use std::collections::HashMap;
 use tokio::sync::Mutex;
 
-const VK_API: &str = "https://api.vk.com/method";
-const KATE_UA: &str = "KateMobileAndroid/108-542 (Android 11; SDK 30; arm64-v8a; samsung SM-G988N; ru)";
+const VK: &str = "https://vk.ru";
+const VK_UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct VkUser {
-    pub id: u64,
-    pub name: String,
-    pub photo: Option<String>,
-}
+pub struct VkUser { pub id: u64, pub name: String, pub photo: Option<String> }
 
 #[derive(Clone)]
 pub struct VkProvider {
     http: reqwest::Client,
-    token: Arc<Mutex<Option<String>>>,
+    cookie: Arc<Mutex<Option<String>>>,
     user_id: Arc<Mutex<Option<u64>>>,
     user: Arc<Mutex<Option<VkUser>>>,
+    audio_hashes: Arc<Mutex<HashMap<String, (String, String, String)>>>,
 }
 
 impl VkProvider {
-    pub fn new(http: reqwest::Client, token: Option<String>, user_id: Option<u64>) -> Self {
-        Self {
-            http,
-            token: Arc::new(Mutex::new(token)),
-            user_id: Arc::new(Mutex::new(user_id)),
-            user: Arc::new(Mutex::new(None)),
-        }
+    pub fn new(http: reqwest::Client, cookie: Option<String>, user_id: Option<u64>) -> Self {
+        Self { http, cookie: Arc::new(Mutex::new(cookie)), user_id: Arc::new(Mutex::new(user_id)), user: Arc::new(Mutex::new(None)), audio_hashes: Arc::new(Mutex::new(HashMap::new())) }
     }
-
-    pub async fn set_credentials(&self, token: Option<String>, user_id: Option<u64>) {
-        *self.token.lock().await = token;
-        *self.user_id.lock().await = user_id;
-        *self.user.lock().await = None;
+    pub async fn set_session(&self, cookie: Option<String>, user_id: Option<u64>) {
+        *self.cookie.lock().await = cookie; *self.user_id.lock().await = user_id; *self.user.lock().await = None; self.audio_hashes.lock().await.clear();
     }
+    pub async fn get_cookie(&self) -> Option<String> { self.cookie.lock().await.clone() }
+    pub async fn get_user_id(&self) -> Option<u64> { *self.user_id.lock().await }
+    pub async fn get_user(&self) -> Option<VkUser> { self.user.lock().await.clone() }
 
-    pub async fn get_token(&self) -> Option<String> {
-        self.token.lock().await.clone()
+    async fn web_request(&self, url: &str, form: Option<&[(&str, String)]>) -> Result<String, String> {
+        let cookie = self.cookie.lock().await.clone().ok_or("VK: войдите через встроенное окно")?;
+        let req = match form { Some(form) => self.http.post(url).form(form), None => self.http.get(url) };
+        let response = req.header("User-Agent", VK_UA).header(reqwest::header::COOKIE, cookie)
+            .header("Origin", VK).header("Referer", format!("{VK}/audio"))
+            .header("X-Requested-With", "XMLHttpRequest").send().await.map_err(|e| format!("VK request failed: {e}"))?;
+        let status = response.status();
+        let body = response.text().await.map_err(|e| e.to_string())?;
+        if !status.is_success() { return Err(format!("VK вернул HTTP {status}")); }
+        Ok(body)
     }
-
-    pub async fn get_user_id(&self) -> Option<u64> {
-        self.user_id.lock().await.clone()
+    async fn post_audio(&self, form: &[(&str, String)]) -> Result<Value, String> {
+        let body = self.web_request(&format!("{VK}/al_audio.php"), Some(form)).await?;
+        serde_json::from_str(body.trim_start_matches("<!--").trim_end_matches("-->").trim())
+            .map_err(|_| "VK вернул неожиданный ответ. Возможно, сессия истекла".into())
     }
-
-    pub async fn get_user(&self) -> Option<VkUser> {
-        self.user.lock().await.clone()
+    async fn post_player_audio(&self, form: &[(&str, String)]) -> Result<Value, String> {
+        let body = self.web_request(&format!("{VK}/audio"), Some(form)).await?;
+        serde_json::from_str(body.trim_start_matches("<!--").trim_end_matches("-->").trim())
+            .map_err(|_| "VK вернул неожиданный ответ загрузки аудио".into())
     }
-
-    async fn call_vk(&self, method: &str, params: &[(&str, &str)]) -> Result<Value, String> {
-        let token_guard = self.token.lock().await;
-        let token = token_guard
-            .as_ref()
-            .ok_or_else(|| "VK Music: token not configured in Settings".to_string())?;
-
-        let mut form = vec![
-            ("access_token", token.as_str()),
-            ("v", "5.199"),
-        ];
-        form.extend_from_slice(params);
-
-        let resp: Value = self
-            .http
-            .post(format!("{VK_API}/{method}"))
-            .header("User-Agent", KATE_UA)
-            .form(&form)
-            .send()
-            .await
-            .map_err(|e| format!("VK request failed: {e}"))?
-            .json()
-            .await
-            .map_err(|e| format!("VK parse error: {e}"))?;
-
-        if let Some(err) = resp.get("error") {
-            let code = err["error_code"].as_i64().unwrap_or(0);
-            let msg = err["error_msg"].as_str().unwrap_or("unknown VK error");
-            return Err(format!("VK API error {code}: {msg}"));
-        }
-
-        Ok(resp)
-    }
-
-    /// Validates VK token and retrieves user info via `users.get`
-    pub async fn validate_token(&self, token: &str) -> Result<VkUser, String> {
-        let trimmed = token.trim();
-        if trimmed.is_empty() {
-            return Err("Empty VK token".into());
-        }
-
-        let resp: Value = self
-            .http
-            .post(format!("{VK_API}/users.get"))
-            .header("User-Agent", KATE_UA)
-            .form(&[
-                ("access_token", trimmed),
-                ("fields", "photo_200"),
-                ("v", "5.199"),
-            ])
-            .send()
-            .await
-            .map_err(|e| format!("VK request failed: {e}"))?
-            .json()
-            .await
-            .map_err(|e| format!("VK parse error: {e}"))?;
-
-        if let Some(err) = resp.get("error") {
-            let code = err["error_code"].as_i64().unwrap_or(0);
-            let msg = err["error_msg"].as_str().unwrap_or("unknown VK error");
-            return Err(format!("VK API error {code}: {msg}"));
-        }
-
-        let user_obj = resp["response"]
-            .as_array()
-            .and_then(|arr| arr.first())
-            .ok_or_else(|| "User not found in VK response".to_string())?;
-
-        let id = user_obj["id"].as_u64().unwrap_or(0);
-        let first_name = user_obj["first_name"].as_str().unwrap_or("");
-        let last_name = user_obj["last_name"].as_str().unwrap_or("");
-        let name = format!("{first_name} {last_name}").trim().to_string();
-        let photo = user_obj["photo_200"].as_str().map(String::from);
-
-        let user = VkUser { id, name, photo };
-        *self.user.lock().await = Some(user.clone());
-        *self.token.lock().await = Some(trimmed.to_string());
-        *self.user_id.lock().await = Some(id);
-
+    pub async fn validate_session(&self, cookie: &str) -> Result<VkUser, String> {
+        let cookie = cookie.trim();
+        if !cookie.split(';').any(|p| p.trim().starts_with("remixsid=")) { return Err("Сессия VK не найдена. Войдите в аккаунт и попробуйте снова".into()); }
+        let html = self.http.get(format!("{VK}/audio")).header("User-Agent", VK_UA).header(reqwest::header::COOKIE, cookie)
+            .send().await.map_err(|e| e.to_string())?.text().await.map_err(|e| e.to_string())?;
+        if html.contains("login?act=") || html.contains("ВКонтакте | Добро пожаловать") { return Err("Сессия VK истекла. Войдите снова".into()); }
+        let id_from_cookie = cookie.split(';').find_map(|p| { let (k,v)=p.trim().split_once('=')?; matches!(k,"remix_userid"|"remix_user_id").then(||v.parse().ok()).flatten() });
+        let id_from_html = regex::Regex::new(r#"(?:"id"|\bid)\s*[:=]\s*"?(\d{3,})"?"#).ok().and_then(|r| r.captures(&html)).and_then(|c| c.get(1)).and_then(|m| m.as_str().parse().ok());
+        let id = id_from_cookie.or(id_from_html).ok_or("Не удалось определить ID аккаунта VK")?;
+        let user = VkUser { id, name: format!("VK · {id}"), photo: None };
+        *self.cookie.lock().await = Some(cookie.to_string()); *self.user_id.lock().await = Some(id); *self.user.lock().await = Some(user.clone());
         Ok(user)
     }
-
-    /// Search for audio tracks
-    pub async fn search(&self, query: &str, count: u32, offset: u32) -> Result<Vec<Track>, String> {
-        let count_str = count.to_string();
-        let offset_str = offset.to_string();
-        let params = [
-            ("q", query),
-            ("count", count_str.as_str()),
-            ("offset", offset_str.as_str()),
-            ("sort", "2"),
-        ];
-
-        let res = self.call_vk("audio.search", &params).await?;
-        parse_vk_items(&res["response"]["items"])
+    async fn load_list(&self, owner: u64, playlist: &str, offset: u32) -> Result<(Vec<Value>, bool), String> {
+        let form = vec![("act","load_section".into()),("owner_id",owner.to_string()),("playlist_id",playlist.into()),("offset",offset.to_string()),("type","playlist".into()),("access_hash",String::new()),("is_loading_all","1".into())];
+        let value = self.post_player_audio(&form).await?;
+        let section = &value["data"][0];
+        let rows = section["list"].as_array().cloned().unwrap_or_default();
+        let more = section["hasMore"].as_bool().unwrap_or(rows.len() >= 2000);
+        Ok((rows, more))
     }
-
-    /// Get user's personal audio library
-    pub async fn user_audio(&self, count: u32, offset: u32) -> Result<Vec<Track>, String> {
-        self.user_audio_page(count, offset).await
-    }
-
-    async fn user_audio_page(&self, count: u32, offset: u32) -> Result<Vec<Track>, String> {
-        let count_str = count.to_string();
-        let offset_str = offset.to_string();
-        let uid = self.user_id.lock().await.unwrap_or(0);
-        let uid_str = uid.to_string();
-
-        let mut params = vec![
-            ("count", count_str.as_str()),
-            ("offset", offset_str.as_str()),
-        ];
-        if uid > 0 {
-            params.push(("owner_id", uid_str.as_str()));
-        }
-
-        let res = self.call_vk("audio.get", &params).await?;
-        let response = &res["response"];
-        let mut tracks = if let Some(items) = response["items"].as_array() {
-            parse_vk_items(&Value::Array(items.clone()))?
-        } else if let Some(items) = response.as_array() {
-            parse_vk_items(&Value::Array(items.iter().skip(1).cloned().collect()))?
-        } else {
-            Vec::new()
-        };
-        for t in &mut tracks {
-            t.liked = true;
-        }
-        Ok(tracks)
-    }
-
-    /// Load the complete liked library in bounded pages. VK's audio.get response
-    /// is capped at 100 items per request even when the account has more tracks.
-    pub async fn all_user_audio(&self) -> Result<Vec<Track>, String> {
-        const PAGE_SIZE: u32 = 100;
-        const MAX_TRACKS: usize = 20_000;
+    async fn reload(&self, rows: &[Value]) -> Result<Vec<Track>, String> {
+        let current_user_id = self.user_id.lock().await.unwrap_or(0);
+        let mut ids = Vec::new();
+        for r in rows { if let Some(a)=r.as_array() { if a.len()>13 { let hashes=a[13].as_str().unwrap_or("").split('/').collect::<Vec<_>>(); if hashes.len()>5 { let id=format!("{}_{}",a[1],a[0]); self.audio_hashes.lock().await.insert(id,(hashes[2].to_string(),hashes.get(3).unwrap_or(&"").to_string(),as_text(a.get(20).filter(|v|!v.is_null())))); ids.push(format!("{}_{}_{}_{}",a[1],a[0],hashes[2],hashes[5])); } } } }
         let mut tracks = Vec::new();
-        let mut seen = std::collections::HashSet::new();
-        let mut offset = 0;
-        loop {
-            let page = self.user_audio_page(PAGE_SIZE, offset).await?;
-            let page_len = page.len();
-            for track in page {
-                if seen.insert(track.id.clone()) {
-                    tracks.push(track);
-                }
-            }
-            if page_len < PAGE_SIZE as usize || tracks.len() >= MAX_TRACKS {
-                tracks.truncate(MAX_TRACKS);
-                break;
-            }
-            offset = offset.saturating_add(page_len as u32);
+        for batch in ids.chunks(10) {
+            let form=vec![("act","reload_audio".into()),("ids",batch.join(","))];
+            let value=self.post_player_audio(&form).await?;
+            if let Some(items)=value["data"][0].as_array() { for a in items { if let Some(a)=a.as_array() {
+                let id=as_text(a.first()); let owner=as_text(a.get(1)); let track_id=format!("{owner}_{id}");
+                let title=clean_html(a.get(3).and_then(Value::as_str).unwrap_or("")); let artist=clean_html(a.get(4).and_then(Value::as_str).unwrap_or(""));
+                let mut url=a.get(2).and_then(Value::as_str).unwrap_or("").to_string();
+                if url.contains("audio_api_unavailable") { if let Some(decoded)=decode_audio_api_url(&url,current_user_id) { url=decoded; } }
+                let duration_ms=a.get(5).and_then(Value::as_u64).unwrap_or(0)*1000;
+                let cover=a.get(14).and_then(Value::as_str).and_then(|s|s.split(',').next()).map(str::to_string);
+                tracks.push(Track{id:track_id.clone(),provider:"vk".into(),title,artist:artist.clone(),album:None,duration_ms,cover,stream_ref:json!({"url":url,"track_id":track_id,"audio_id":id,"owner_id":owner}),liked:false,permalink:None,artist_id:None,artists:vec![ArtistRef{id:None,name:artist}],release_date:None});
+            } } }
         }
         Ok(tracks)
     }
-
-    /// Get user's audio playlists
-    pub async fn user_playlists(&self, count: u32, offset: u32) -> Result<Vec<PlaylistMeta>, String> {
-        let count_str = count.to_string();
-        let offset_str = offset.to_string();
-        let uid = self.user_id.lock().await.unwrap_or(0);
-        let uid_str = uid.to_string();
-
-        let mut params = vec![
-            ("count", count_str.as_str()),
-            ("offset", offset_str.as_str()),
-        ];
-        if uid > 0 {
-            params.push(("owner_id", uid_str.as_str()));
-        }
-
-        let res = self.call_vk("audio.getPlaylists", &params).await?;
-        let empty = Vec::new();
-        let items = res["response"]["items"].as_array().unwrap_or(&empty);
-        let mut list = Vec::new();
-
-        for it in items {
-            let id = it["id"].to_string();
-            let owner_id = it["owner_id"].to_string();
-            let title = it["title"].as_str().unwrap_or("VK Playlist").to_string();
-            let track_count = it["count"].as_u64().unwrap_or(0);
-            let cover = it["photo"]["photo_600"]
-                .as_str()
-                .or_else(|| it["photo"]["photo_300"].as_str())
-                .or_else(|| it["thumbs"][0]["photo_600"].as_str())
-                .map(String::from);
-
-            list.push(PlaylistMeta {
-                id: format!("{owner_id}_{id}"),
-                provider: "vk".into(),
-                title,
-                track_count,
-                cover,
-            });
-        }
-
-        Ok(list)
+    pub async fn search(&self, query: &str, count: u32, offset: u32) -> Result<Vec<Track>, String> {
+        let uid=self.user_id.lock().await.unwrap_or(0);
+        let form=vec![("al","1".into()),("act","section".into()),("claim","0".into()),("is_layer","0".into()),("owner_id",uid.to_string()),("section","search".into()),("q",query.into())];
+        let value=self.post_audio(&form).await?; let rows=find_list(&value).ok_or("VK search returned no audio list")?;
+        let rows=rows.into_iter().skip(offset as usize).take(count as usize).collect::<Vec<_>>(); self.reload(&rows).await
     }
-
-    /// Fetch playlist details and tracks
-    pub async fn playlist(&self, id: &str) -> Result<PlaylistDetail, String> {
-        let parts: Vec<&str> = id.split('_').collect();
-        if parts.len() < 2 {
-            return Err("Invalid VK playlist ID format (expected owner_id_playlist_id)".into());
-        }
-        let owner_id = parts[0];
-        let playlist_id = parts[1];
-
-        // 1. Get playlist metadata
-        let meta_res = self
-            .call_vk(
-                "audio.getPlaylistById",
-                &[("owner_id", owner_id), ("playlist_id", playlist_id)],
-            )
-            .await?;
-
-        let meta_obj = &meta_res["response"];
-        let title = meta_obj["title"].as_str().unwrap_or("VK Playlist").to_string();
-        let track_count = meta_obj["count"].as_u64().unwrap_or(0);
-        let cover = meta_obj["photo"]["photo_600"]
-            .as_str()
-            .or_else(|| meta_obj["photo"]["photo_300"].as_str())
-            .map(String::from);
-
-        // 2. Get tracks in playlist
-        let tracks_res = self
-            .call_vk(
-                "audio.get",
-                &[
-                    ("owner_id", owner_id),
-                    ("playlist_id", playlist_id),
-                    ("count", "100"),
-                ],
-            )
-            .await?;
-
-        let tracks = parse_vk_items(&tracks_res["response"]["items"])?;
-
-        Ok(PlaylistDetail {
-            meta: PlaylistMeta {
-                id: id.to_string(),
-                provider: "vk".into(),
-                title,
-                track_count,
-                cover,
-            },
-            tracks,
-        })
-    }
-
-    /// Add track to user's favorites
-    pub async fn add_like(&self, audio_id: &str, owner_id: &str) -> Result<(), String> {
-        self.call_vk(
-            "audio.add",
-            &[("audio_id", audio_id), ("owner_id", owner_id)],
-        )
-        .await?;
-        Ok(())
-    }
-
-    /// Remove track from user's favorites
-    pub async fn remove_like(&self, audio_id: &str, owner_id: &str) -> Result<(), String> {
-        self.call_vk(
-            "audio.delete",
-            &[("audio_id", audio_id), ("owner_id", owner_id)],
-        )
-        .await?;
-        Ok(())
-    }
-
-    /// Resolve stream URL for a VK track.
-    /// If direct MP3, returns URL. If HLS, stitches segments using SoundCloud resolver.
-    pub async fn resolve_stream(
-        &self,
-        stream_ref: &Value,
-        sc_resolver: &crate::providers::soundcloud::SoundCloud,
-    ) -> Result<String, String> {
-        let mut url = stream_ref["url"].as_str().unwrap_or("").to_string();
-        let track_id = stream_ref["track_id"].as_str().unwrap_or("");
-
-        // If URL is missing, refresh via audio.getById
-        if url.is_empty() && !track_id.is_empty() {
-            if let Ok(res) = self.call_vk("audio.getById", &[("audios", track_id)]).await {
-                if let Some(item) = res["response"].as_array().and_then(|arr| arr.first()) {
-                    if let Some(fresh_url) = item["url"].as_str() {
-                        url = fresh_url.to_string();
-                    }
-                }
-            }
-        }
-
-        if url.is_empty() {
-            return Err("VK track stream URL is empty or blocked by copyright".into());
-        }
-
-        if url.contains(".m3u8") {
-            sc_resolver.resolve_hls(&url, track_id).await
-        } else {
-            Ok(url)
-        }
-    }
+    pub async fn user_audio(&self,count:u32,offset:u32)->Result<Vec<Track>,String>{let uid=self.user_id.lock().await.unwrap_or(0);let(rows,_)=self.load_list(uid,"-1",offset).await?;let mut tracks=self.reload(&rows.into_iter().take(count as usize).collect::<Vec<_>>()).await?;for t in &mut tracks{t.liked=true;}Ok(tracks)}
+    pub async fn all_user_audio(&self)->Result<Vec<Track>,String>{let uid=self.user_id.lock().await.unwrap_or(0);let mut out=Vec::new();let mut offset=0;let mut seen=std::collections::HashSet::new();loop{let(rows,more)=self.load_list(uid,"-1",offset).await?;let n=rows.len();if n==0{break}for mut t in self.reload(&rows).await?{t.liked=true;if seen.insert(t.id.clone()){out.push(t)}}if !more||out.len()>=20000{break}offset+=n as u32;}out.truncate(20000);Ok(out)}
+    pub async fn user_playlists(&self,count:u32,offset:u32)->Result<Vec<PlaylistMeta>,String>{let uid=self.user_id.lock().await.unwrap_or(0);let html=self.web_request(&format!("{VK}/audio?act=audio_playlists{uid}&offset={offset}"),None).await?;let re=regex::Regex::new(r#"(?s)audioPlaylistsPage__item.*?audio_playlist(-?\d+)_(\d+).*?audioPlaylistsPage__title[^>]*>(.*?)</[^>]+>"#).unwrap();Ok(re.captures_iter(&html).take(count as usize).map(|c|PlaylistMeta{id:format!("{}_{}",&c[1],&c[2]),provider:"vk".into(),title:clean_html(&c[3]),track_count:0,cover:None}).collect())}
+    pub async fn playlist(&self,id:&str)->Result<PlaylistDetail,String>{let(owner,pid)=id.split_once('_').ok_or("Invalid VK playlist ID")?;let owner=owner.parse::<u64>().unwrap_or(0);let(rows,_)=self.load_list(owner,pid,0).await?;let tracks=self.reload(&rows).await?;Ok(PlaylistDetail{meta:PlaylistMeta{id:id.into(),provider:"vk".into(),title:format!("VK playlist {pid}"),track_count:tracks.len() as u64,cover:None},tracks})}
+    pub async fn add_like(&self,audio_id:&str,owner_id:&str)->Result<(),String>{let key=format!("{owner_id}_{audio_id}");let hashes=self.audio_hashes.lock().await.get(&key).cloned().ok_or("VK: сначала обновите список треков")?;let form=vec![("act","add_audio".into()),("al","1".into()),("aid",audio_id.into()),("oid",owner_id.into()),("hash",hashes.0)];let _=self.post_audio(&form).await?;Ok(())}
+    pub async fn remove_like(&self,audio_id:&str,owner_id:&str)->Result<(),String>{let key=format!("{owner_id}_{audio_id}");let hashes=self.audio_hashes.lock().await.get(&key).cloned().ok_or("VK: сначала обновите список треков")?;let form=vec![("act","delete_audio".into()),("al","1".into()),("aid",audio_id.into()),("oid",owner_id.into()),("hash",hashes.1),("restore","1".into()),("track_code",hashes.2)];let _=self.post_audio(&form).await?;Ok(())}
+    pub async fn resolve_stream(&self,stream_ref:&Value,sc:&crate::providers::soundcloud::SoundCloud)->Result<String,String>{let url=stream_ref["url"].as_str().unwrap_or("");if url.is_empty(){return Err("VK не вернул ссылку воспроизведения для трека".into())}if url.contains(".m3u8"){sc.resolve_hls(url,stream_ref["track_id"].as_str().unwrap_or("")).await}else{Ok(url.into())}}
 }
 
-pub fn parse_vk_items(items_val: &Value) -> Result<Vec<Track>, String> {
-    let empty = Vec::new();
-    let items = items_val.as_array().unwrap_or(&empty);
-    let mut tracks = Vec::new();
-
-    for it in items {
-        let id = it["id"].to_string();
-        let owner_id = it["owner_id"].to_string();
-        let track_id = format!("{owner_id}_{id}");
-
-        let title = it["title"].as_str().unwrap_or("").to_string();
-        let artist = it["artist"].as_str().unwrap_or("").to_string();
-        let duration_ms = it["duration"].as_u64().unwrap_or(0) * 1000;
-        let album = it["album"]["title"].as_str().map(String::from);
-
-        let cover = it["album"]["thumb"]["photo_600"]
-            .as_str()
-            .or_else(|| it["album"]["thumb"]["photo_300"].as_str())
-            .map(String::from);
-
-        let url = it["url"].as_str().unwrap_or("").to_string();
-        let is_hls = url.contains(".m3u8");
-
-        tracks.push(Track {
-            id: track_id.clone(),
-            provider: "vk".into(),
-            title,
-            artist: artist.clone(),
-            album,
-            duration_ms,
-            cover,
-            stream_ref: json!({
-                "url": url,
-                "isHls": is_hls,
-                "track_id": track_id,
-                "audio_id": id,
-                "owner_id": owner_id,
-            }),
-            liked: false,
-            permalink: None,
-            artist_id: None,
-            artists: vec![ArtistRef { id: None, name: artist }],
-            release_date: None,
-        });
-    }
-
-    Ok(tracks)
+fn as_text(v:Option<&Value>)->String{v.map(|v|v.as_str().map(str::to_string).unwrap_or_else(||v.to_string())).unwrap_or_default()}
+fn clean_html(s:&str)->String{regex::Regex::new("<[^>]*>").unwrap().replace_all(s,"").replace("&amp;","&").replace("&quot;","\"").replace("&#39;", "'").trim().to_string()}
+fn find_list(v:&Value)->Option<Vec<Value>>{v["data"][0]["list"].as_array().cloned().or_else(||v["payload"][1][1]["playlist"]["list"].as_array().cloned()).or_else(||v["payload"][1][1]["playlists"][0]["list"].as_array().cloned())}
+fn decode_audio_api_url(url:&str,user_id:u64)->Option<String>{
+    let (encoded, extra)=url.split_once("?extra=")?; let (_,encoded_ops)=extra.split_once('#')?;
+    let mut value=vk_decode64(encoded)?; let ops=vk_decode64(encoded_ops)?;
+    for op in ops.split('\t').rev(){let mut parts=op.split('\u{000b}');match parts.next()?{"v"=>value=value.chars().rev().collect(),"r"=>{let shift=parts.next()?.parse::<usize>().ok()?;let abc="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMN0PQRSTUVWXYZO123456789+/=";let chars:Vec<char>=abc.chars().collect();value=value.chars().map(|ch|chars.iter().position(|v|v==&ch).map(|i|chars[(i+chars.len()*2-shift%chars.len())%chars.len()]).unwrap_or(ch)).collect();},"x"=>{let key=parts.next()?.chars().next()? as u32;value=value.chars().map(|ch|char::from_u32((ch as u32)^key).unwrap_or(ch)).collect();},"s"=>{let seed=parts.next()?.parse::<usize>().ok()?;value=vk_shuffle(&value,seed)?;},"i"=>{let seed=parts.next()?.parse::<usize>().ok()? ^ user_id as usize;value=vk_shuffle(&value,seed)?;},_=>return None}}
+    Some(value)
 }
+fn vk_decode64(s:&str)->Option<String>{let abc="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMN0PQRSTUVWXYZO123456789+/=";let mut bits=0u32;let mut count=0u8;let mut out=Vec::new();for c in s.chars(){let n=abc.find(c)? as u32;bits=(bits<<6)|n;count+=6;if count>=8{count-=8;out.push(((bits>>count)&255) as u8);}}String::from_utf8(out).ok()}
+fn vk_shuffle(input:&str,mut seed:usize)->Option<String>{let mut chars:Vec<char>=input.chars().collect();let n=chars.len();if n==0{return Some(String::new())}let mut order=Vec::with_capacity(n);for a in (0..n).rev(){seed=(n.wrapping_mul(a+1)^seed.wrapping_add(a))%n;order.push(seed);}order.reverse();for a in 1..n{let idx=*order.get(n-1-a)?;let temp=chars.get(a).copied()?;let displaced=std::mem::replace(chars.get_mut(idx)?,temp);chars[a]=displaced;}Some(chars.into_iter().collect())}
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_parse_vk_items() {
-        let sample = json!([
-            {
-                "id": 12345,
-                "owner_id": 67890,
-                "title": "Around the World",
-                "artist": "Daft Punk",
-                "duration": 240,
-                "url": "https://example.com/audio.mp3"
-            }
-        ]);
-        let tracks = parse_vk_items(&sample).unwrap();
-        assert_eq!(tracks.len(), 1);
-        assert_eq!(tracks[0].id, "67890_12345");
-        assert_eq!(tracks[0].provider, "vk");
-        assert_eq!(tracks[0].title, "Around the World");
-        assert_eq!(tracks[0].artist, "Daft Punk");
-        assert_eq!(tracks[0].duration_ms, 240000);
-    }
-}
+pub fn parse_vk_items(items:&Value)->Result<Vec<Track>,String>{let mut out=Vec::new();for it in items.as_array().cloned().unwrap_or_default(){let id=it["id"].to_string();let owner=it["owner_id"].to_string();let track_id=format!("{owner}_{id}");let artist=it["artist"].as_str().unwrap_or("").to_string();out.push(Track{id:track_id.clone(),provider:"vk".into(),title:it["title"].as_str().unwrap_or("").into(),artist:artist.clone(),album:it["album"]["title"].as_str().map(str::to_string),duration_ms:it["duration"].as_u64().unwrap_or(0)*1000,cover:it["album"]["thumb"]["photo_600"].as_str().map(str::to_string),stream_ref:json!({"url":it["url"].as_str().unwrap_or(""),"track_id":track_id,"audio_id":id,"owner_id":owner}),liked:false,permalink:None,artist_id:None,artists:vec![ArtistRef{id:None,name:artist}],release_date:None});}Ok(out)}

@@ -253,7 +253,7 @@ function ListeningActivityWidget({ days, isGlass }: { days: Record<string, numbe
   return (
     <div
       className={cn(
-        "relative flex flex-col gap-4 rounded-2xl border p-6 shadow-2xl",
+        "relative flex flex-col gap-5 rounded-2xl border p-7 shadow-2xl",
         isGlass
           ? "bg-surface-1/75 backdrop-blur-xl border-white/15"
           : "bg-black border-white/10",
@@ -280,10 +280,7 @@ function ListeningActivityWidget({ days, isGlass }: { days: Record<string, numbe
         </span>
         <div
           className={cn(
-            "inline-flex items-center rounded-full p-1 border self-start sm:self-auto",
-            isGlass
-              ? "bg-surface-2/60 border-white/10"
-              : "bg-[#0c0d10] border-white/10",
+            "inline-flex items-center divide-x divide-white/10 self-start sm:self-auto",
           )}
         >
           {(["daily", "weekly", "cumulative"] as const).map((m) => (
@@ -291,9 +288,9 @@ function ListeningActivityWidget({ days, isGlass }: { days: Record<string, numbe
               key={m}
               onClick={() => setMode(m)}
               className={cn(
-                "rounded-full px-3 py-1 text-xs font-medium transition-all capitalize",
+                "px-3 py-1 text-xs font-medium transition-all capitalize",
                 mode === m
-                  ? "bg-[#1f2026] text-white shadow-sm font-semibold"
+                  ? "text-accent font-semibold"
                   : "text-text-3 hover:text-text-2",
               )}
             >
@@ -479,14 +476,14 @@ function ListeningSourcesDonut({ stats, isGlass }: { stats: ListenStats; isGlass
   return (
     <div
       className={cn(
-        "flex flex-col sm:flex-row items-center gap-6 rounded-2xl border p-6 shadow-2xl",
+        "flex flex-col sm:flex-row items-center gap-4 rounded-2xl border p-4 sm:p-5 shadow-2xl",
         isGlass
           ? "bg-surface-1/75 backdrop-blur-xl border-white/15"
           : "bg-black border-white/10",
       )}
     >
       {/* SVG Donut */}
-      <div className="relative h-44 w-44 shrink-0">
+      <div className="relative h-36 w-36 shrink-0">
         <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90 transform">
           {/* Background circle */}
           <circle
@@ -526,7 +523,7 @@ function ListeningSourcesDonut({ stats, isGlass }: { stats: ListenStats; isGlass
       </div>
 
       {/* Legend & details on the right */}
-      <div className="flex flex-1 flex-col gap-3.5 min-w-0 w-full">
+      <div className="flex flex-1 flex-col gap-2.5 min-w-0 w-full">
         {slices.map((s) => (
           <div key={s.name} className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between text-[13px]">
@@ -654,18 +651,18 @@ function LeaderboardWidget({
           <div className="min-h-24">
             {error ? <ErrorNote message={t(error)} onRetry={() => setAttempt((n) => n + 1)} /> : !data ? <CenteredSpinner /> : !users.length ? <p className="p-4 text-sm text-text-3">{t("stats.leaderboardEmpty")}</p> : null}
             {users.length > 0 && (
-              <div className="flex flex-col divide-y divide-white/10">
+              <div className="flex max-h-[28rem] flex-col divide-y divide-white/10 overflow-y-auto">
                 {users.map((u) => (
-                  <div key={u.id} className="flex min-w-0 items-center gap-3 px-3 py-2.5">
-                    <span className={cn("w-8 shrink-0 text-center font-mono text-sm font-bold tabular-nums", u.rank === 1 ? "text-accent" : "text-text-3")}>
+                  <div key={u.id} className="flex min-w-0 items-center gap-2.5 px-3 py-1.5">
+                    <span className={cn("w-7 shrink-0 text-center font-mono text-xs font-bold tabular-nums", u.rank === 1 ? "text-accent" : "text-text-3")}>
                       {String(u.rank).padStart(2, "0")}
                     </span>
-                    {(u.avatarUrl || u.avatar) ? <img src={u.avatarUrl || u.avatar || ""} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" loading="lazy"/> : <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface-2 text-xs font-bold text-text-2">{u.name.slice(0, 1).toUpperCase()}</div>}
+                    {(u.avatarUrl || u.avatar) ? <img src={u.avatarUrl || u.avatar || ""} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" loading="lazy"/> : <div className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-surface-2 text-xs font-bold text-text-2">{u.name.slice(0, 1).toUpperCase()}</div>}
                     <div className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium text-text-1">{u.name}</span>
+                      <span className="block truncate text-[13px] font-medium text-text-1">{u.name}</span>
                       {u.hasPremium === true && <span className="text-[10px] font-semibold text-accent">PREMIUM</span>}
                     </div>
-                    <span className="shrink-0 text-sm font-semibold tabular-nums text-text-2">{hours(u.seconds, isRu)}</span>
+                    <span className="shrink-0 text-xs font-semibold tabular-nums text-text-2">{hours(u.seconds, isRu)}</span>
                   </div>
                 ))}
               </div>
@@ -713,8 +710,8 @@ export function Stats() {
   const displayName = user?.displayName || user?.username || t("stats.title");
 
   return (
-    <div className="flex max-w-7xl flex-col gap-8 p-4 sm:p-6 fade-in">
-      <div className="grid min-w-0 gap-8 xl:grid-cols-[minmax(0,1.15fr)_minmax(20rem,0.85fr)]">
+    <div className="flex w-full min-w-0 flex-col gap-7 p-4 sm:p-6 fade-in">
+      <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
         <section className="min-w-0">
           <header className="mb-6 flex min-w-0 items-center gap-5">
             {user?.avatar ? <img src={user.avatar} alt="" className="h-28 w-28 shrink-0 rounded-full object-cover sm:h-36 sm:w-36"/> : <div className="grid h-28 w-28 shrink-0 place-items-center rounded-full bg-surface-2 text-3xl font-bold text-text-2 sm:h-36 sm:w-36">{displayName.slice(0, 1).toUpperCase()}</div>}

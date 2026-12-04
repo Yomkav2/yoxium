@@ -102,7 +102,7 @@ export const useLikes = create<LikesState>((set, get) => ({
             .then((tracks) => ({ tracks, authed: true }))
             .catch(() => ({ tracks: [] as Track[], authed: false }))
         : Promise.resolve({ tracks: [] as Track[], authed: false }), (result) => set({ dzTracks: result.tracks, dzSet: new Set(result.tracks.map((track) => track.id)), dzAuthed: result.authed })),
-      publish("vk", cfg.vkToken
+      publish("vk", cfg.vkUserId
         ? ipc<Track[]>("vk_liked_tracks")
             .then((tracks) => ({ tracks, authed: true }))
             .catch(() => ({ tracks: [] as Track[], authed: false }))

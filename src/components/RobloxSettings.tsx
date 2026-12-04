@@ -6,7 +6,6 @@ import { useConfig } from "../lib/config";
 import { useToast } from "../lib/albums";
 import { inTauri, ipc } from "../lib/ipc";
 import { currentTrack, usePlayer } from "../lib/player";
-import { cn } from "../lib/format";
 import { DEFAULT_ROBLOX_CONFIG, DEFAULT_MINECRAFT_CONFIG, effectiveRobloxConfig, robloxAppearance, ROBLOX_SCRIPT, ROBLOX_SLIDERS } from "../lib/roblox";
 import type { RobloxConfig } from "../lib/types";
 import { OpenCodeSwitch } from "./OpenCodeSwitch";
@@ -107,11 +106,11 @@ export function RobloxSettings({ game = "roblox" }: { game?: "roblox" | "minecra
           <div className="flex flex-col gap-3 border-t border-white/5 pt-4">
             {minecraft ? <p className="text-[12px] text-text-3">{t("settings.minecraft.positionHint")}</p> : <>
             <p className="text-[13px] font-semibold text-text-1">{t("settings.roblox.position")}</p>
-            <div className="flex flex-wrap gap-2">{(["top", "bottom", "custom"] as const).map((position) => <button key={position} className={cn(buttonStyle, settings.islandPosition === position && "bg-text-1 text-black")} onClick={() => change({ islandPosition: position })}>{t(`settings.roblox.${position}`)}</button>)}</div>
+            <select value={settings.islandPosition} onChange={(e) => change({ islandPosition: e.target.value as "top" | "bottom" | "custom" })} className="h-9 w-full rounded-lg border border-white/10 bg-surface-2 px-3 text-sm text-text-1 outline-none sm:w-64">{(["top", "bottom", "custom"] as const).map((position) => <option key={position} value={position}>{t(`settings.roblox.${position}`)}</option>)}</select>
             {settings.islandPosition === "custom" && (["islandX", "islandY"] as const).map((key) => <label key={key} className="text-[13px] text-text-2">{t(`settings.roblox.${key}`)}<input type="range" min={0} max={1} step={.01} value={settings[key]} onChange={(e) => change({ [key]: Number(e.target.value) })} className="mt-2 h-1.5 w-full cursor-pointer appearance-none rounded-full bg-surface-3 accent-accent" /></label>)}
             <p className="text-[12px] text-text-3">{t("settings.roblox.dragHint")}</p></>}
             <div className="flex items-center justify-between gap-4"><p className="text-[13px] text-text-2">{t("settings.roblox.lyricsEnabled")}</p><OpenCodeSwitch label={t("settings.roblox.lyricsEnabled")} on={settings.lyricsEnabled} onChange={(value) => change({ lyricsEnabled: value })} /></div>
-            <div className="flex gap-2">{(["world", "island"] as const).map((mode) => <button key={mode} className={cn(buttonStyle, settings.lyricsMode === mode && "bg-text-1 text-black")} onClick={() => change({ lyricsMode: mode })}>{t(`settings.roblox.${mode}Lyrics`)}</button>)}</div>
+            <select value={settings.lyricsMode} onChange={(e) => change({ lyricsMode: e.target.value as "world" | "island" })} className="h-9 w-full rounded-lg border border-white/10 bg-surface-2 px-3 text-sm text-text-1 outline-none sm:w-64">{(["world", "island"] as const).map((mode) => <option key={mode} value={mode}>{t(`settings.roblox.${mode}Lyrics`)}</option>)}</select>
             {settings.lyricsMode === "world" && <>
               <div className="flex items-center justify-between gap-4"><p className="text-[13px] text-text-2">{t("settings.roblox.lyricsFollowPlayer")}</p><OpenCodeSwitch label={t("settings.roblox.lyricsFollowPlayer")} on={settings.lyricsFollowPlayer} onChange={(value) => change({ lyricsFollowPlayer: value })} /></div>
               <div className="flex items-center justify-between gap-4"><p className="text-[13px] text-text-2">{t("settings.roblox.lyricsFaceCamera")}</p><OpenCodeSwitch label={t("settings.roblox.lyricsFaceCamera")} on={settings.lyricsFaceCamera} onChange={(value) => change({ lyricsFaceCamera: value })} /></div>

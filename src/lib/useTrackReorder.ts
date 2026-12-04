@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 
 /** A short hold distinguishes moving a track from playing it or scrolling. */
-export function useTrackReorder(move?: (from: number, to: number) => void) {
-  const ref = useRef<HTMLDivElement>(null);
+export function useTrackReorder(move?: (from: number, to: number) => void, sharedRef?: RefObject<HTMLDivElement | null>) {
+  const internalRef = useRef<HTMLDivElement>(null);
+  const ref = sharedRef ?? internalRef;
   const gesture = useRef<{ from: number; to: number; x: number; y: number; id: number; active: boolean; touch: boolean } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const suppressClick = useRef(false);

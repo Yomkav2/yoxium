@@ -191,7 +191,7 @@ pub fn run() {
 
             let deezer = providers::deezer::DeezerProvider::new(provider_http(&cfg, "deezer"), cfg.deezer_arl.clone());
             let ytmusic = providers::ytmusic::YouTubeMusicProvider::new(provider_http(&cfg, "ytmusic"), cfg.ytmusic_cookie.clone());
-            let vk = providers::vk::VkProvider::new(provider_http(&cfg, "vk"), cfg.vk_token.clone(), cfg.vk_user_id);
+            let vk = providers::vk::VkProvider::new(provider_http(&cfg, "vk"), cfg.vk_cookie.clone(), cfg.vk_user_id);
 
             let cover_cache = Arc::new(rpc_covers::CoverCache::new(app.path().app_data_dir().ok()));
 
@@ -415,10 +415,9 @@ pub fn run() {
 						            commands::deezer_liked_tracks,
 						            commands::deezer_user_playlists,
 						            commands::deezer_chart,
-						            commands::vk_login,
 						            commands::vk_logout,
-						            commands::vk_oauth_start,
-						            commands::vk_oauth_poll,
+			            commands::vk_web_login_start,
+			            commands::vk_web_login_poll,
 						            commands::vk_status,
 						            commands::vk_liked_tracks,
 						            commands::vk_user_playlists,

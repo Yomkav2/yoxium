@@ -2,7 +2,6 @@ import { useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useConfig } from "../lib/config";
 import { useToast } from "../lib/albums";
-import { cn } from "../lib/format";
 import { OpenCodeSwitch } from "./OpenCodeSwitch";
 import type { Track } from "../lib/types";
 import { ChevronDown, Heart } from "lucide-react";
@@ -51,26 +50,9 @@ export function PlayerPositionSettings() {
       <p className="mb-3 text-sm font-medium">
         {t("settings.playerBarPosition")}
       </p>
-      <div className="flex flex-wrap gap-2">
-        {(["bottom", "top", "left", "right", "floating"] as const).map(
-          (value) => (
-            <button
-              type="button"
-              key={value}
-              aria-pressed={position === value}
-              onClick={() => update({ playerBarPosition: value })}
-              className={cn(
-                "rounded-lg px-4 py-2 text-sm transition-colors",
-                position === value
-                  ? "bg-text-1 text-black"
-                  : "bg-surface-2 text-text-2 hover:bg-surface-3",
-              )}
-            >
-              {t(`settings.position.${value}`)}
-            </button>
-          ),
-        )}
-      </div>
+      <select value={position} onChange={(event) => update({ playerBarPosition: event.target.value as "bottom" | "top" | "left" | "right" | "floating" })} className="h-9 w-full rounded-lg border border-white/10 bg-surface-2 px-3 text-sm text-text-1 outline-none sm:w-64">
+        {(["bottom", "top", "left", "right", "floating"] as const).map((value) => <option key={value} value={value}>{t(`settings.position.${value}`)}</option>)}
+      </select>
     </div>
   );
 }
@@ -143,24 +125,9 @@ export function ZenAppearanceSettings() {
       )}
       <div>
         <p className="mb-2 text-sm">{t("settings.zenLyricsPosition")}</p>
-        <div className="flex flex-wrap gap-2">
-          {(["left", "right"] as const).map((value) => (
-            <button
-              type="button"
-              key={value}
-              aria-pressed={(config.zenLyricsPosition ?? "left") === value}
-              onClick={() => update({ zenLyricsPosition: value })}
-              className={cn(
-                "rounded-lg px-4 py-2 text-sm",
-                (config.zenLyricsPosition ?? "left") === value
-                  ? "bg-text-1 text-black"
-                  : "bg-surface-2 text-text-2 hover:bg-surface-3",
-              )}
-            >
-              {t(`settings.position.${value}`)}
-            </button>
-          ))}
-        </div>
+        <select value={config.zenLyricsPosition ?? "left"} onChange={(event) => update({ zenLyricsPosition: event.target.value as "left" | "right" })} className="h-9 w-full rounded-lg border border-white/10 bg-surface-2 px-3 text-sm text-text-1 outline-none sm:w-64">
+          {(["left", "right"] as const).map((value) => <option key={value} value={value}>{t(`settings.position.${value}`)}</option>)}
+        </select>
       </div>
       <div className="border-t border-white/10 pt-4">
         <div className="mb-2 flex items-center justify-between gap-4">

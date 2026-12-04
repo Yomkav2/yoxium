@@ -89,7 +89,7 @@ pub fn install_apk(file_path: &str) -> Result<bool, String> {
 }
 
 #[cfg(target_os = "android")]
-pub fn save_download(bytes: &[u8], name: &str, mime_type: &str) -> Result<String, String> {
+pub fn save_download(bytes: &[u8], name: &str, mime_type: &str, folder_uri: Option<&str>) -> Result<String, String> {
     let ctx = ndk_context::android_context();
     let vm = unsafe { jni::JavaVM::from_raw(ctx.vm() as *mut _) }.map_err(|e| e.to_string())?;
     let mut env = vm.attach_current_thread().map_err(|e| e.to_string())?;
@@ -97,14 +97,16 @@ pub fn save_download(bytes: &[u8], name: &str, mime_type: &str) -> Result<String
     let data = env.byte_array_from_slice(bytes).map_err(|e| e.to_string())?;
     let name = env.new_string(name).map_err(|e| e.to_string())?;
     let mime = env.new_string(mime_type).map_err(|e| e.to_string())?;
+    let folder = env.new_string(folder_uri.unwrap_or("")).map_err(|e| e.to_string())?;
     let result = env.call_static_method(
         class,
         "saveDownload",
-        "([BLjava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+        "([BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
         &[
             jni::objects::JValue::Object(&data),
             jni::objects::JValue::Object(&name),
             jni::objects::JValue::Object(&mime),
+            jni::objects::JValue::Object(&folder),
         ],
     ).map_err(|e| {
         if env.exception_check().unwrap_or(false) { let _ = env.exception_clear(); }
@@ -114,6 +116,20 @@ pub fn save_download(bytes: &[u8], name: &str, mime_type: &str) -> Result<String
     env.get_string(&jni::objects::JString::from(result))
         .map(|s| s.to_string_lossy().into_owned())
         .map_err(|e| e.to_string())
+}
+
+#[cfg(target_os = "android")]
+pub fn start_download_folder_picker() -> Result<(), String> { call_string("startDownloadFolderPicker", "") }
+
+#[cfg(target_os = "android")]
+pub fn poll_download_folder_picker() -> Result<String, String> {
+    let ctx = ndk_context::android_context();
+    let vm = unsafe { jni::JavaVM::from_raw(ctx.vm() as *mut _) }.map_err(|e| e.to_string())?;
+    let mut env = vm.attach_current_thread().map_err(|e| e.to_string())?;
+    let class = get_main_activity_class(&mut env)?;
+    let value = env.call_static_method(&class, "pollDownloadFolderPicker", "()Ljava/lang/String;", &[]).map_err(|e| e.to_string())?.l().map_err(|e| e.to_string())?;
+    if value.is_null() { return Ok("__PENDING__".into()); }
+    env.get_string(&jni::objects::JString::from(value)).map(|s| s.to_string_lossy().into_owned()).map_err(|e| e.to_string())
 }
 
 #[cfg(target_os = "android")]
@@ -209,7 +225,7 @@ pub fn install_apk(_file_path: &str) -> Result<bool, String> {
 }
 
 #[cfg(not(target_os = "android"))]
-pub fn save_download(_bytes: &[u8], _name: &str, _mime_type: &str) -> Result<String, String> {
+pub fn save_download(_bytes: &[u8], _name: &str, _mime_type: &str, _folder_uri: Option<&str>) -> Result<String, String> {
     Err("android_only".into())
 }
 
@@ -288,4 +304,17 @@ pub fn auth_open(label: &str) -> bool {
         .map_err(|e| e.to_string())
     })()
     .unwrap_or(false)
+}
+#[cfg(target_os = "android")]
+pub fn auth_cookies(label: &str, url: &str) -> Result<Option<String>, String> {
+    let ctx = ndk_context::android_context();
+    let vm = unsafe { jni::JavaVM::from_raw(ctx.vm() as *mut _) }.map_err(|e| e.to_string())?;
+    let mut env = vm.attach_current_thread().map_err(|e| e.to_string())?;
+    let class = get_main_activity_class(&mut env)?;
+    let label = env.new_string(label).map_err(|e| e.to_string())?;
+    let url = env.new_string(url).map_err(|e| e.to_string())?;
+    let result = env.call_static_method(&class, "getAuthCookies", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", &[jni::objects::JValue::Object(&label), jni::objects::JValue::Object(&url)]).map_err(|e| e.to_string())?.l().map_err(|e| e.to_string())?;
+    if result.is_null() { return Ok(None); }
+    let value: jni::objects::JString = result.into();
+    env.get_string(&value).map(|s| Some(s.into())).map_err(|e| e.to_string())
 }

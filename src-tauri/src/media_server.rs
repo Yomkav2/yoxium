@@ -74,22 +74,6 @@ pub fn take_deezer_arl() -> Option<String> {
     deezer_arl_slot().lock().unwrap().take()
 }
 
-#[derive(Debug, Clone)]
-pub struct VkAuthPayload {
-    pub token: String,
-    pub user_id: Option<u64>,
-}
-
-static VK_AUTH: OnceLock<Mutex<Option<VkAuthPayload>>> = OnceLock::new();
-
-fn vk_auth_slot() -> &'static Mutex<Option<VkAuthPayload>> {
-    VK_AUTH.get_or_init(|| Mutex::new(None))
-}
-
-pub fn take_vk_auth() -> Option<VkAuthPayload> {
-    vk_auth_slot().lock().unwrap().take()
-}
-
 static YTMUSIC_COOKIE: OnceLock<Mutex<Option<String>>> = OnceLock::new();
 
 fn ytmusic_cookie_slot() -> &'static Mutex<Option<String>> {
@@ -163,8 +147,6 @@ fn handle(
             handle_sp_auth(&mut request)
         } else if request.url().starts_with("/deezer-auth") {
             handle_deezer_auth(&mut request)
-        } else if request.url().starts_with("/vk-auth") {
-            handle_vk_auth(&mut request)
         } else if request.url().starts_with("/ytmusic-auth") {
             handle_ytmusic_auth(&mut request)
         } else if request.url().starts_with("/yoxi-login") {
@@ -416,42 +398,6 @@ fn handle_deezer_auth(request: &mut tiny_http::Request) -> tiny_http::Response<B
         "<!doctype html><html><body style='background:#000;color:#eee;font-family:sans-serif;display:grid;place-items:center;height:100vh;margin:0'><div style='text-align:center'><h2>✅ Yoxium: Deezer подключен</h2><p style='color:#aaa'>Окно закроется автоматически...</p></div><script>setTimeout(function(){ window.close(); }, 600);</script></body></html>"
     } else {
         "<!doctype html><html><body style='background:#000;color:#eee;font-family:sans-serif;display:grid;place-items:center;height:100vh;margin:0'><h2>❌ ARL не найден</h2></body></html>"
-    };
-    tiny_http::Response::new(
-        tiny_http::StatusCode(200),
-        vec![
-            tiny_http::Header::from_bytes(&b"Content-Type"[..], &b"text/html; charset=utf-8"[..]).unwrap(),
-            tiny_http::Header::from_bytes(&b"Access-Control-Allow-Origin"[..], &b"*"[..]).unwrap(),
-        ],
-        Box::new(std::io::Cursor::new(html.as_bytes().to_vec())),
-        Some(html.len()),
-        None,
-    )
-}
-
-fn handle_vk_auth(request: &mut tiny_http::Request) -> tiny_http::Response<Box<dyn Read + Send>> {
-    let url = request.url().to_string();
-    let token = url
-        .split_once("token=")
-        .map(|(_, v)| v.split('&').next().unwrap_or_default())
-        .map(urldecode)
-        .filter(|v| !v.is_empty());
-    let user_id = url
-        .split_once("user_id=")
-        .map(|(_, v)| v.split('&').next().unwrap_or_default())
-        .and_then(|v| v.parse::<u64>().ok());
-
-    let ok = token.is_some();
-    if let Some(t) = token {
-        *vk_auth_slot().lock().unwrap() = Some(VkAuthPayload {
-            token: t,
-            user_id,
-        });
-    }
-    let html = if ok {
-        "<!doctype html><html><body style='background:#000;color:#eee;font-family:sans-serif;display:grid;place-items:center;height:100vh;margin:0'><div style='text-align:center'><h2>✅ Yoxium: VK Музыка подключена</h2><p style='color:#aaa'>Окно закроется автоматически...</p></div><script>setTimeout(function(){ window.close(); }, 600);</script></body></html>"
-    } else {
-        "<!doctype html><html><body style='background:#000;color:#eee;font-family:sans-serif;display:grid;place-items:center;height:100vh;margin:0'><h2>❌ Токен VK не найден</h2></body></html>"
     };
     tiny_http::Response::new(
         tiny_http::StatusCode(200),

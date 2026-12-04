@@ -37,10 +37,10 @@
 
 /* Glass mode dynamic overrides */
 .theme-glass {
-  --color-line: rgb(255 255 255 / 0.12);
-  --color-surface-1: rgba(10, 10, 10, var(--glass-opacity, 0.4));
-  --color-surface-2: rgba(20, 20, 20, var(--glass-opacity-2, 0.55));
-  --color-surface-3: rgba(29, 29, 29, var(--glass-opacity-3, 0.65));
+  --color-line: color-mix(in srgb, var(--theme-surface-3) 50%, white 12%);
+  --color-surface-1: color-mix(in srgb, var(--theme-surface-1) calc(var(--glass-opacity, 0.4) * 100%), transparent);
+  --color-surface-2: color-mix(in srgb, var(--theme-surface-2) calc(var(--glass-opacity-2, 0.55) * 100%), transparent);
+  --color-surface-3: color-mix(in srgb, var(--theme-surface-3) calc(var(--glass-opacity-3, 0.65) * 100%), transparent);
 }
 
 /* Blur the background scene once. Scrolling cards must not each capture and

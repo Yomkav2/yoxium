@@ -55,7 +55,7 @@ import { PlaylistsPage } from "./pages/Playlists";
 import { Search } from "./pages/Search";
 import { Settings } from "./pages/Settings";
 import { Stats } from "./pages/Stats";
-import { applyAccentColor } from "./lib/theme";
+import { applyAccentColor, applyAppTheme } from "./lib/theme";
 import { applyAnimationSettings } from "./lib/animation";
 import { applyFontSettings } from "./lib/font";
 
@@ -262,6 +262,7 @@ export default function App() {
   const isMini = window.location.hash.includes("/mini-player");
   const playerError = usePlayer((s) => s.error);
   const accentColor = useConfig((s) => s.config.accentColor);
+  const appTheme = useConfig((s) => s.config.appTheme);
   const animationPreset = useConfig((s) => s.config.animationPreset);
   const customAnimationDuration = useConfig((s) => s.config.customAnimationDuration);
   const customAnimationEasing = useConfig((s) => s.config.customAnimationEasing);
@@ -302,6 +303,10 @@ export default function App() {
     root.style.setProperty("--glass-blur", `${glassBlur}px`);
     root.style.setProperty("--glass-filter", glassBlur > 0 ? `blur(${glassBlur}px)` : "none");
   }, [bgStyle, glassOpacity, glassBlur]);
+
+  useEffect(() => {
+    applyAppTheme(appTheme);
+  }, [appTheme]);
 
   useEffect(() => {
     applyAccentColor(accentColor);
