@@ -33,6 +33,7 @@ interface LikesState {
   vkTracks: Track[];
   vkSet: Set<string>;
   vkAuthed: boolean;
+  vkError: string | null;
   /** YouTube Music tracks liked on the server. */
   ytmTracks: Track[];
   ytmSet: Set<string>;
@@ -63,6 +64,7 @@ export const useLikes = create<LikesState>((set, get) => ({
   vkTracks: [],
   vkSet: new Set(),
   vkAuthed: false,
+  vkError: null,
   ytmTracks: [],
   ytmSet: new Set(),
   ytmAuthed: false,
@@ -104,9 +106,9 @@ export const useLikes = create<LikesState>((set, get) => ({
         : Promise.resolve({ tracks: [] as Track[], authed: false }), (result) => set({ dzTracks: result.tracks, dzSet: new Set(result.tracks.map((track) => track.id)), dzAuthed: result.authed })),
       publish("vk", cfg.vkUserId
         ? ipc<Track[]>("vk_liked_tracks")
-            .then((tracks) => ({ tracks, authed: true }))
-            .catch(() => ({ tracks: [] as Track[], authed: false }))
-        : Promise.resolve({ tracks: [] as Track[], authed: false }), (result) => set({ vkTracks: result.tracks, vkSet: new Set(result.tracks.map((track) => track.id)), vkAuthed: result.authed })),
+            .then((tracks) => ({ tracks, authed: true, error: null as string | null }))
+            .catch((error: unknown) => ({ tracks: [] as Track[], authed: false, error: String(error) }))
+        : Promise.resolve({ tracks: [] as Track[], authed: false, error: null as string | null }), (result) => set({ vkTracks: result.tracks, vkSet: new Set(result.tracks.map((track) => track.id)), vkAuthed: result.authed, vkError: result.error })),
       publish("ytmusic", cfg.ytmusicCookie
         ? ipc<Track[]>("ytmusic_liked_tracks")
             .then((tracks) => ({ tracks, authed: true }))
@@ -132,6 +134,7 @@ export const useLikes = create<LikesState>((set, get) => ({
       vkTracks: vkResult.tracks,
       vkSet: new Set(vkResult.tracks.map((t) => t.id)),
       vkAuthed: vkResult.authed,
+      vkError: vkResult.error,
       ytmTracks: ytmResult.tracks,
       ytmSet: new Set(ytmResult.tracks.map((t) => t.id)),
       ytmAuthed: ytmResult.authed,

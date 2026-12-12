@@ -43,6 +43,7 @@ export function Liked() {
   const vkTracks = useLikes((s) => s.vkTracks);
   const vkSet = useLikes((s) => s.vkSet);
   const vkAuthed = useLikes((s) => s.vkAuthed);
+  const vkError = useLikes((s) => s.vkError);
   const ytmTracks = useLikes((s) => s.ytmTracks);
   const ytmSet = useLikes((s) => s.ytmSet);
   const ytmAuthed = useLikes((s) => s.ytmAuthed);
@@ -437,6 +438,7 @@ export function Liked() {
 
       {(phase === "loading" || !sourceLoaded) && <CenteredSpinner />}
       {phase === "error" && <ErrorNote message={t(error)} onRetry={() => void load()} />}
+      {vkError && activeFilter === "vk" && <ErrorNote message={vkError} onRetry={() => void useLikes.getState().load()} />}
       {sourceLoaded && spError && (activeFilter === "all" || activeFilter === "spotify") && <ErrorNote message={t(spError)} onRetry={() => void useLikes.getState().load()} />}
       {phase === "ready" && sourceLoaded && !(spError && activeFilter === "spotify") && visibleTracks.length === 0 && (
         <EmptyState icon={Heart} title={searchQuery ? t("search.empty") || "Nothing found" : t("liked.empty")} />

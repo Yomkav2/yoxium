@@ -319,7 +319,7 @@ export default function App() {
     const root = document.documentElement;
     if (bgStyle !== "dynamic" || !playingCover) {
       root.style.removeProperty("--artwork-tint");
-      root.style.removeProperty("--color-bg");
+      applyAppTheme(appTheme, customAppTheme);
       applyAccentColor(accentColor);
       return;
     }
@@ -345,13 +345,18 @@ export default function App() {
         const red = Math.round(r / count), green = Math.round(g / count), blue = Math.round(b / count);
         const color = `#${[red, green, blue].map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
         root.style.setProperty("--artwork-tint", color);
-        root.style.setProperty("--color-bg", `color-mix(in srgb, ${color} 12%, #000000)`);
+        root.style.setProperty("--color-bg", `color-mix(in srgb, ${color} 30%, var(--base-app-bg, #000000))`);
+        root.style.setProperty("--theme-surface-1", `color-mix(in srgb, ${color} 28%, var(--base-theme-surface-1, #0a0a0a))`);
+        root.style.setProperty("--theme-surface-2", `color-mix(in srgb, ${color} 30%, var(--base-theme-surface-2, #141414))`);
+        root.style.setProperty("--theme-surface-3", `color-mix(in srgb, ${color} 32%, var(--base-theme-surface-3, #1d1d1d))`);
+        root.style.setProperty("--theme-elevated", `color-mix(in srgb, ${color} 34%, var(--base-theme-elevated, #242424))`);
+        root.style.setProperty("--color-line", `color-mix(in srgb, ${color} 32%, var(--base-theme-line, #252525))`);
         applyAccentColor(color);
       } catch { /* Cross origin artwork may not allow pixel sampling. */ }
     };
     image.src = playingCover;
     return () => { active = false; };
-  }, [playingCover, bgStyle, accentColor]);
+  }, [playingCover, bgStyle, accentColor, appTheme, customAppTheme]);
 
   useEffect(() => {
     if (playerError && !isMini) useToast.getState().show(t("player.retryPlayback"));

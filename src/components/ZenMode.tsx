@@ -389,6 +389,7 @@ export function ZenMode() {
                         <TrackList compact
                         tracks={s.order.map((i) => s.queue[i]).filter(Boolean)}
                         onPlay={(orderIdx) => s.playQueueIndex(orderIdx)}
+                        showLiked
                       />
                     </div>
                   </div>

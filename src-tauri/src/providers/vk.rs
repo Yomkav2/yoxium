@@ -44,13 +44,14 @@ impl VkProvider {
     }
     async fn post_audio(&self, form: &[(&str, String)]) -> Result<Value, String> {
         let body = self.web_request(&format!("{VK}/al_audio.php"), Some(form)).await?;
-        serde_json::from_str(body.trim_start_matches("<!--").trim_end_matches("-->").trim())
+        parse_ajax_json(&body)
             .map_err(|_| "VK вернул неожиданный ответ. Возможно, сессия истекла".into())
     }
     async fn post_player_audio(&self, form: &[(&str, String)]) -> Result<Value, String> {
-        let body = self.web_request(&format!("{VK}/audio"), Some(form)).await?;
-        serde_json::from_str(body.trim_start_matches("<!--").trim_end_matches("-->").trim())
-            .map_err(|_| "VK вернул неожиданный ответ загрузки аудио".into())
+        // VK's web audio actions are handled by al_audio.php. Posting these
+        // forms to /audio returns the page shell, which looks like an empty library.
+        let body = self.web_request(&format!("{VK}/al_audio.php"), Some(form)).await?;
+        parse_ajax_json(&body).map_err(|_| format!("VK audio endpoint returned a non-JSON response: {}", body.chars().take(240).collect::<String>()))
     }
     pub async fn validate_session(&self, cookie: &str) -> Result<VkUser, String> {
         let cookie = cookie.trim();
@@ -66,7 +67,7 @@ impl VkProvider {
         Ok(user)
     }
     async fn load_list(&self, owner: u64, playlist: &str, offset: u32) -> Result<(Vec<Value>, bool), String> {
-        let form = vec![("act","load_section".into()),("owner_id",owner.to_string()),("playlist_id",playlist.into()),("offset",offset.to_string()),("type","playlist".into()),("access_hash",String::new()),("is_loading_all","1".into())];
+        let form = vec![("al","1".into()),("act","load_section".into()),("owner_id",owner.to_string()),("playlist_id",playlist.into()),("offset",offset.to_string()),("type","playlist".into()),("access_hash",String::new()),("is_loading_all","1".into())];
         let value = self.post_player_audio(&form).await?;
         let rows = find_list(&value).ok_or_else(|| format!("VK не вернул список аудио (ответ: {})", value.to_string().chars().take(240).collect::<String>()))?;
         let more = value["data"][0]["hasMore"].as_bool()
@@ -80,7 +81,7 @@ impl VkProvider {
         for r in rows { if let Some(a)=r.as_array() { if a.len()>13 { let hashes=a[13].as_str().unwrap_or("").split('/').collect::<Vec<_>>(); if hashes.len()>5 { let id=format!("{}_{}",a[1],a[0]); self.audio_hashes.lock().await.insert(id,(hashes[2].to_string(),hashes.get(3).unwrap_or(&"").to_string(),as_text(a.get(20).filter(|v|!v.is_null())))); ids.push(format!("{}_{}_{}_{}",a[1],a[0],hashes[2],hashes[5])); } } } }
         let mut tracks = Vec::new();
         for batch in ids.chunks(10) {
-            let form=vec![("act","reload_audio".into()),("ids",batch.join(","))];
+            let form=vec![("al","1".into()),("act","reload_audio".into()),("ids",batch.join(","))];
             let value=self.post_player_audio(&form).await?;
             if let Some(items)=value["data"][0].as_array() { for a in items { if let Some(a)=a.as_array() {
                 let id=as_text(a.first()); let owner=as_text(a.get(1)); let track_id=format!("{owner}_{id}");
@@ -101,7 +102,7 @@ impl VkProvider {
         let rows=rows.into_iter().skip(offset as usize).take(count as usize).collect::<Vec<_>>(); self.reload(&rows).await
     }
     pub async fn user_audio(&self,count:u32,offset:u32)->Result<Vec<Track>,String>{let uid=self.user_id.lock().await.unwrap_or(0);let(rows,_)=self.load_list(uid,"-1",offset).await?;let mut tracks=self.reload(&rows.into_iter().take(count as usize).collect::<Vec<_>>()).await?;for t in &mut tracks{t.liked=true;}Ok(tracks)}
-    pub async fn all_user_audio(&self)->Result<Vec<Track>,String>{let uid=self.user_id.lock().await.unwrap_or(0);let mut out=Vec::new();let mut offset=0;let mut seen=std::collections::HashSet::new();loop{let(rows,more)=self.load_list(uid,"-1",offset).await?;let n=rows.len();if n==0{break}for mut t in self.reload(&rows).await?{t.liked=true;if seen.insert(t.id.clone()){out.push(t)}}if !more||out.len()>=20000{break}offset+=n as u32;}out.truncate(20000);Ok(out)}
+    pub async fn all_user_audio(&self)->Result<Vec<Track>,String>{let uid=self.user_id.lock().await.unwrap_or(0);let mut out=Vec::new();let mut offset=0;let mut seen=std::collections::HashSet::new();loop{let(rows,more)=self.load_list(uid,"-1",offset).await?;let n=rows.len();if n==0{break}let page=self.reload(&rows).await?;if page.is_empty(){return Err(format!("VK returned {n} liked-audio rows but none could be reloaded; first row: {}",rows[0].to_string().chars().take(240).collect::<String>()))}for mut t in page{t.liked=true;if seen.insert(t.id.clone()){out.push(t)}}if !more||out.len()>=20000{break}offset+=n as u32;}out.truncate(20000);Ok(out)}
     pub async fn user_playlists(&self,count:u32,offset:u32)->Result<Vec<PlaylistMeta>,String>{let uid=self.user_id.lock().await.unwrap_or(0);let html=self.web_request(&format!("{VK}/audio?act=audio_playlists{uid}&offset={offset}"),None).await?;let re=regex::Regex::new(r#"(?s)audioPlaylistsPage__item.*?audio_playlist(-?\d+)_(\d+).*?audioPlaylistsPage__title[^>]*>(.*?)</[^>]+>"#).unwrap();Ok(re.captures_iter(&html).take(count as usize).map(|c|PlaylistMeta{id:format!("{}_{}",&c[1],&c[2]),provider:"vk".into(),title:clean_html(&c[3]),track_count:0,cover:None}).collect())}
     pub async fn playlist(&self,id:&str)->Result<PlaylistDetail,String>{let(owner,pid)=id.split_once('_').ok_or("Invalid VK playlist ID")?;let owner=owner.parse::<u64>().unwrap_or(0);let(rows,_)=self.load_list(owner,pid,0).await?;let tracks=self.reload(&rows).await?;Ok(PlaylistDetail{meta:PlaylistMeta{id:id.into(),provider:"vk".into(),title:format!("VK playlist {pid}"),track_count:tracks.len() as u64,cover:None},tracks})}
     pub async fn add_like(&self,audio_id:&str,owner_id:&str)->Result<(),String>{let key=format!("{owner_id}_{audio_id}");let hashes=self.audio_hashes.lock().await.get(&key).cloned().ok_or("VK: сначала обновите список треков")?;let form=vec![("act","add_audio".into()),("al","1".into()),("aid",audio_id.into()),("oid",owner_id.into()),("hash",hashes.0)];let _=self.post_audio(&form).await?;Ok(())}
@@ -109,6 +110,10 @@ impl VkProvider {
     pub async fn resolve_stream(&self,stream_ref:&Value,sc:&crate::providers::soundcloud::SoundCloud)->Result<String,String>{let url=stream_ref["url"].as_str().unwrap_or("");if url.is_empty(){return Err("VK не вернул ссылку воспроизведения для трека".into())}if url.contains(".m3u8"){sc.resolve_hls(url,stream_ref["track_id"].as_str().unwrap_or("")).await}else{Ok(url.into())}}
 }
 
+fn parse_ajax_json(body:&str)->Result<Value,serde_json::Error>{
+    let text=body.trim().trim_start_matches("<!--").trim_end_matches("-->").trim().trim_start_matches("<!>").trim();
+    serde_json::from_str(text)
+}
 fn as_text(v:Option<&Value>)->String{v.map(|v|v.as_str().map(str::to_string).unwrap_or_else(||v.to_string())).unwrap_or_default()}
 fn clean_html(s:&str)->String{regex::Regex::new("<[^>]*>").unwrap().replace_all(s,"").replace("&amp;","&").replace("&quot;","\"").replace("&#39;", "'").trim().to_string()}
 fn find_list(v:&Value)->Option<Vec<Value>>{

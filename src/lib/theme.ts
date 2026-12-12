@@ -35,6 +35,12 @@ export function applyAppTheme(id?: string | null, custom?: CustomAppTheme | null
   const surfaces = "surfaces" in theme && Array.isArray(theme.surfaces) ? theme.surfaces : DEFAULT_CUSTOM_APP_THEME.surfaces;
   const root = document.documentElement;
   root.dataset.appTheme = theme.id;
+  root.style.setProperty("--base-app-bg", theme.bg);
+  root.style.setProperty("--base-theme-surface-1", surfaces[0]);
+  root.style.setProperty("--base-theme-surface-2", surfaces[1]);
+  root.style.setProperty("--base-theme-surface-3", surfaces[2]);
+  root.style.setProperty("--base-theme-elevated", surfaces[3]);
+  root.style.setProperty("--base-theme-line", theme.line);
   root.style.setProperty("--color-bg", theme.bg);
   root.style.setProperty("--theme-surface-1", surfaces[0]);
   root.style.setProperty("--theme-surface-2", surfaces[1]);

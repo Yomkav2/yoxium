@@ -17,6 +17,7 @@ export function Visualizer({ zen = false }: { zen?: boolean }) {
   const size = useConfig((s) => s.config.visualizerSize ?? 1.0);
   const color = useConfig((s) => s.config.visualizerColor ?? "accent");
   const accentColor = useConfig((s) => s.config.accentColor ?? "#e12d2d");
+  const dynamicArtwork = useConfig((s) => (s.config.bgStyle ?? "default") === "dynamic");
   const neon = useConfig((s) => s.config.visualizerNeon !== false);
   const zenBlur = useConfig((s) => s.config.zenBlur ?? 0);
   const playing = usePlayer((s) => s.playing);
@@ -70,7 +71,11 @@ export function Visualizer({ zen = false }: { zen?: boolean }) {
       const h = canvas.height;
       ctx.clearRect(0, 0, w, h);
 
-      const opts = optionsRef.current;
+      const opts = { ...optionsRef.current };
+      if (dynamicArtwork) {
+        opts.color = "accent";
+        opts.accentColor = getComputedStyle(document.documentElement).getPropertyValue("--color-accent").trim() || accentColor;
+      }
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
       if (opts.playing) {
