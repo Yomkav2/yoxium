@@ -1,32 +1,49 @@
 import type React from "react";
+import type { CustomAppTheme } from "./types";
 
 export const DEFAULT_ACCENT = "#ff252f";
 export const DEFAULT_WAVE_CUSTOM_COLORS: [string, string] = ["#ff252f", "#ff252f"];
+export const DEFAULT_CUSTOM_APP_THEME: CustomAppTheme = {
+  bg: "#070709",
+  surfaces: ["#101014", "#19191f", "#24242c", "#30303a"],
+  line: "#373740",
+  accent: "#ff252f",
+};
 
 export const APP_THEMES = [
-  { id: "obsidian", name: "Обсидиан", nameEn: "Obsidian", caption: "Классический AMOLED", captionEn: "Classic AMOLED", bg: "#000000", surfaces: ["#0a0a0a", "#141414", "#1d1d1d", "#242424"], line: "#252525", accent: "#ff252f" },
-  { id: "aurora", name: "Аврора", nameEn: "Aurora", caption: "Глубокий океан", captionEn: "Deep ocean", bg: "#061014", surfaces: ["#0a181e", "#10242b", "#1b323a", "#24414b"], line: "#29414a", accent: "#38bdf8" },
-  { id: "sunset", name: "Закат", nameEn: "Sunset", caption: "Тёплые тона", captionEn: "Warm tones", bg: "#100906", surfaces: ["#1a100b", "#26160e", "#342016", "#41291a"], line: "#493024", accent: "#fb923c" },
-  { id: "emerald", name: "Изумрудный лес", nameEn: "Emerald Forest", caption: "Хвойная глубина", captionEn: "Evergreen depth", bg: "#04110d", surfaces: ["#091a14", "#0e241b", "#173126", "#1e3d30"], line: "#254335", accent: "#34d399" },
-  { id: "amethyst", name: "Аметист", nameEn: "Amethyst", caption: "Фиолетовый сумрак", captionEn: "Violet dusk", bg: "#0b0810", surfaces: ["#130d1c", "#1c1428", "#281c38", "#342548"], line: "#3b2b50", accent: "#a78bfa" },
-  { id: "night-rose", name: "Ночная роза", nameEn: "Night Rose", caption: "Мягкий малиновый", captionEn: "Soft crimson", bg: "#10080b", surfaces: ["#1c0d13", "#28131b", "#371b25", "#47222f"], line: "#4e2935", accent: "#fb7185" },
-  { id: "monolith", name: "Монолит", nameEn: "Monolith", caption: "Максимально нейтральный", captionEn: "Quiet monochrome", bg: "#08090b", surfaces: ["#111317", "#191c21", "#22262c", "#2d323a"], line: "#343941", accent: "#a3a3a3" },
+  { id: "obsidian", name: "Обсидиан", nameEn: "Obsidian", bg: "#000000", surfaces: ["#0a0a0a", "#141414", "#1d1d1d", "#242424"], line: "#252525", accent: "#ff252f" },
+  { id: "aurora", name: "Аврора", nameEn: "Aurora", bg: "#061014", surfaces: ["#0a181e", "#10242b", "#1b323a", "#24414b"], line: "#29414a", accent: "#38bdf8" },
+  { id: "sunset", name: "Закат", nameEn: "Sunset", bg: "#100906", surfaces: ["#1a100b", "#26160e", "#342016", "#41291a"], line: "#493024", accent: "#fb923c" },
+  { id: "emerald", name: "Изумрудный лес", nameEn: "Emerald Forest", bg: "#04110d", surfaces: ["#091a14", "#0e241b", "#173126", "#1e3d30"], line: "#254335", accent: "#34d399" },
+  { id: "amethyst", name: "Аметист", nameEn: "Amethyst", bg: "#0b0810", surfaces: ["#130d1c", "#1c1428", "#281c38", "#342548"], line: "#3b2b50", accent: "#a78bfa" },
+  { id: "night-rose", name: "Ночная роза", nameEn: "Night Rose", bg: "#10080b", surfaces: ["#1c0d13", "#28131b", "#371b25", "#47222f"], line: "#4e2935", accent: "#fb7185" },
+  { id: "monolith", name: "Монолит", nameEn: "Monolith", bg: "#08090b", surfaces: ["#111317", "#191c21", "#22262c", "#2d323a"], line: "#343941", accent: "#a3a3a3" },
+  { id: "deep-red", name: "Багровый", nameEn: "Deep Red", bg: "#100506", surfaces: ["#1a090a", "#260f11", "#351619", "#451f22"], line: "#51272b", accent: "#fb3944" },
+  { id: "slate", name: "Сланец", nameEn: "Slate", bg: "#080b10", surfaces: ["#111720", "#19222e", "#222e3d", "#2c3a4b"], line: "#354558", accent: "#8ab4f8" },
+  { id: "cobalt", name: "Кобальт", nameEn: "Cobalt", bg: "#070b17", surfaces: ["#0e1426", "#151e35", "#1d2b49", "#26395c"], line: "#30456d", accent: "#7aa2ff" },
+  { id: "plum", name: "Слива", nameEn: "Plum", bg: "#100914", surfaces: ["#1a1021", "#26172f", "#35213f", "#452c51"], line: "#52365e", accent: "#d08cff" },
+  { id: "moss", name: "Мох", nameEn: "Moss", bg: "#0b1008", surfaces: ["#141b10", "#1d2817", "#293620", "#35452a"], line: "#405334", accent: "#a3c96b" },
+  { id: "copper", name: "Медь", nameEn: "Copper", bg: "#110b08", surfaces: ["#1b120d", "#291b13", "#38261b", "#493324"], line: "#59402f", accent: "#d99a63" },
+  { id: "deep-teal", name: "Бирюзовая ночь", nameEn: "Deep Teal", bg: "#06100f", surfaces: ["#0c1918", "#122524", "#1a3331", "#23413e"], line: "#2c504c", accent: "#47c7b5" },
 ] as const;
 
-export function applyAppTheme(id?: string | null): void {
+export function applyAppTheme(id?: string | null, custom?: CustomAppTheme | null): void {
   if (typeof document === "undefined") return;
-  const theme = APP_THEMES.find((item) => item.id === id) ?? APP_THEMES[0];
+  const theme = id === "custom"
+    ? { id: "custom", ...(custom ?? DEFAULT_CUSTOM_APP_THEME) }
+    : APP_THEMES.find((item) => item.id === id) ?? APP_THEMES[0];
+  const surfaces = "surfaces" in theme && Array.isArray(theme.surfaces) ? theme.surfaces : DEFAULT_CUSTOM_APP_THEME.surfaces;
   const root = document.documentElement;
   root.dataset.appTheme = theme.id;
   root.style.setProperty("--color-bg", theme.bg);
-  root.style.setProperty("--theme-surface-1", theme.surfaces[0]);
-  root.style.setProperty("--theme-surface-2", theme.surfaces[1]);
-  root.style.setProperty("--theme-surface-3", theme.surfaces[2]);
-  root.style.setProperty("--theme-elevated", theme.surfaces[3]);
-  root.style.setProperty("--color-surface-1", theme.surfaces[0]);
-  root.style.setProperty("--color-surface-2", theme.surfaces[1]);
-  root.style.setProperty("--color-surface-3", theme.surfaces[2]);
-  root.style.setProperty("--color-elevated", theme.surfaces[3]);
+  root.style.setProperty("--theme-surface-1", surfaces[0]);
+  root.style.setProperty("--theme-surface-2", surfaces[1]);
+  root.style.setProperty("--theme-surface-3", surfaces[2]);
+  root.style.setProperty("--theme-elevated", surfaces[3]);
+  root.style.setProperty("--color-surface-1", surfaces[0]);
+  root.style.setProperty("--color-surface-2", surfaces[1]);
+  root.style.setProperty("--color-surface-3", surfaces[2]);
+  root.style.setProperty("--color-elevated", surfaces[3]);
   root.style.setProperty("--color-line", theme.line);
 }
 

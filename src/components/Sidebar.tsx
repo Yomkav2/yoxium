@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ChevronDown,
   ChevronUp,
+  Disc,
   HardDrive,
   Heart,
   House,
@@ -581,6 +582,10 @@ function MainSidebar() {
             <HardDrive size={15} strokeWidth={2} />
             <span className="hidden sm:inline">{t("nav.local")}</span>
           </NavLink>
+          {albums.length > 0 && <div className="ml-1 flex h-8 shrink-0 items-center gap-1 border-l border-white/10 pl-2">
+            <Disc size={14} className="text-text-3" />
+            {albums.map((album) => <button key={album.id} type="button" title={album.name} onClick={() => navigate(`/album/${album.id}`)} className="max-w-36 truncate rounded px-2 py-1 text-xs text-text-2 hover:bg-surface-2 hover:text-text-1">{album.name}</button>)}
+          </div>}
         </div>
 
         {(pinVisibility === "sidebar" || pinVisibility === "both") && <CollapsedPinnedPopover />}

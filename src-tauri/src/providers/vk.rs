@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::collections::HashMap;
 use tokio::sync::Mutex;
 
-const VK: &str = "https://vk.ru";
+const VK: &str = "https://vk.com";
 const VK_UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -68,9 +68,10 @@ impl VkProvider {
     async fn load_list(&self, owner: u64, playlist: &str, offset: u32) -> Result<(Vec<Value>, bool), String> {
         let form = vec![("act","load_section".into()),("owner_id",owner.to_string()),("playlist_id",playlist.into()),("offset",offset.to_string()),("type","playlist".into()),("access_hash",String::new()),("is_loading_all","1".into())];
         let value = self.post_player_audio(&form).await?;
-        let section = &value["data"][0];
-        let rows = section["list"].as_array().cloned().unwrap_or_default();
-        let more = section["hasMore"].as_bool().unwrap_or(rows.len() >= 2000);
+        let rows = find_list(&value).ok_or_else(|| format!("VK не вернул список аудио (ответ: {})", value.to_string().chars().take(240).collect::<String>()))?;
+        let more = value["data"][0]["hasMore"].as_bool()
+            .or_else(|| value["data"][0]["has_more"].as_bool())
+            .unwrap_or(rows.len() >= 2000);
         Ok((rows, more))
     }
     async fn reload(&self, rows: &[Value]) -> Result<Vec<Track>, String> {
@@ -110,7 +111,23 @@ impl VkProvider {
 
 fn as_text(v:Option<&Value>)->String{v.map(|v|v.as_str().map(str::to_string).unwrap_or_else(||v.to_string())).unwrap_or_default()}
 fn clean_html(s:&str)->String{regex::Regex::new("<[^>]*>").unwrap().replace_all(s,"").replace("&amp;","&").replace("&quot;","\"").replace("&#39;", "'").trim().to_string()}
-fn find_list(v:&Value)->Option<Vec<Value>>{v["data"][0]["list"].as_array().cloned().or_else(||v["payload"][1][1]["playlist"]["list"].as_array().cloned()).or_else(||v["payload"][1][1]["playlists"][0]["list"].as_array().cloned())}
+fn find_list(v:&Value)->Option<Vec<Value>>{
+    let known=v["data"][0]["list"].as_array().cloned()
+        .or_else(||v["payload"][1][1]["playlist"]["list"].as_array().cloned())
+        .or_else(||v["payload"][1][1]["playlists"][0]["list"].as_array().cloned());
+    known.or_else(|| {
+        fn walk(v:&Value)->Option<Vec<Value>> {
+            if let Some(items)=v.as_array() {
+                if items.iter().any(|item| item.as_array().is_some_and(|row| row.len()>13 && row[13].as_str().is_some())) { return Some(items.clone()); }
+                for item in items { if let Some(found)=walk(item) { return Some(found); } }
+            } else if let Some(map)=v.as_object() {
+                for item in map.values() { if let Some(found)=walk(item) { return Some(found); } }
+            }
+            None
+        }
+        walk(v)
+    })
+}
 fn decode_audio_api_url(url:&str,user_id:u64)->Option<String>{
     let (encoded, extra)=url.split_once("?extra=")?; let (_,encoded_ops)=extra.split_once('#')?;
     let mut value=vk_decode64(encoded)?; let ops=vk_decode64(encoded_ops)?;

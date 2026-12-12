@@ -3000,7 +3000,8 @@ pub async fn vk_logout(app: AppHandle, state: State<'_, AppState>) -> Result<(),
 pub async fn vk_web_login_start(app: AppHandle, _state: State<'_, AppState>) -> Result<(), String> {
     use tauri::webview::WebviewWindowBuilder;
     use tauri::WebviewUrl;
-    let auth_url = "https://vk.ru/";
+    // Start from VK's primary web domain so users get the same sign-in flow as in a desktop browser.
+    let auth_url = "https://vk.com/";
     #[cfg(target_os = "android")]
     crate::android_bridge::open_auth("vk-auth", auth_url, "")?;
     #[cfg(not(target_os = "android"))]
@@ -3023,13 +3024,22 @@ pub async fn vk_web_login_poll(
     #[cfg(target_os = "android")]
     let cookie = {
         if !crate::android_bridge::auth_open("vk-auth") { return Err("window_closed".into()); }
-        crate::android_bridge::auth_cookies("vk-auth", "https://vk.ru/")?.unwrap_or_default()
+        crate::android_bridge::auth_cookies("vk-auth", "https://vk.com/")?.unwrap_or_default()
     };
     #[cfg(not(target_os = "android"))]
     let cookie = {
         let Some(window) = app.get_webview_window("vk-auth") else { return Err("window_closed".into()); };
-        let url = tauri::Url::parse("https://vk.ru/").map_err(|e| e.to_string())?;
-        window.cookies_for_url(url).map_err(|e| e.to_string())?.into_iter().map(|c| format!("{}={}", c.name(), c.value())).collect::<Vec<_>>().join("; ")
+        let mut cookie_parts = Vec::new();
+        for origin in ["https://vk.com/", "https://vk.ru/"] {
+            let url = tauri::Url::parse(origin).map_err(|e| e.to_string())?;
+            for cookie in window.cookies_for_url(url).map_err(|e| e.to_string())? {
+                let part = format!("{}={}", cookie.name(), cookie.value());
+                let name = format!("{}=", cookie.name());
+                cookie_parts.retain(|existing: &String| !existing.starts_with(&name));
+                cookie_parts.push(part);
+            }
+        }
+        cookie_parts.join("; ")
     };
     if cookie.is_empty() || !cookie.split(';').any(|p| p.trim().starts_with("remixsid=")) { return Ok(None); }
     let user = state.vk.validate_session(&cookie).await?;

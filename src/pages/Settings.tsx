@@ -24,12 +24,13 @@ import { useShortcutsDialog } from "../lib/shortcutsDialog";
 import { SETTINGS_CATEGORIES, useSettingsTab } from "../lib/settingsTab";
 import { applyEqualizerSettings } from "../lib/player";
 import { useUpdater } from "../lib/updater";
-import type { SoundCloudUser, SpotifyUser, ZenLayout } from "../lib/types";
+import type { CustomAppTheme, SoundCloudUser, SpotifyUser, ZenLayout } from "../lib/types";
 import { cn } from "../lib/format";
 import {
   ACCENT_PRESETS,
   APP_THEMES,
   DEFAULT_ACCENT,
+  DEFAULT_CUSTOM_APP_THEME,
   DEFAULT_WAVE_CUSTOM_COLORS,
   WAVE_PRESET_IDS,
   applyAccentColor,
@@ -1761,7 +1762,7 @@ function AboutVersionRow() {
     <div className="flex items-center justify-between gap-3 border-t border-white/5 pt-3">
       <div className="flex items-center gap-3 min-w-0">
         <Info size={16} className="shrink-0 text-text-3" />
-        <p className="text-[13px] text-text-2">Yoxium — v0.6.25</p>
+        <p className="text-[13px] text-text-2">Yoxium — v0.6.27</p>
       </div>
       <button
         type="button"
@@ -1908,9 +1909,17 @@ function DownloadDirectoryCard() {
 export function Settings() {
   const { t, i18n } = useTranslation();
   const { config, update } = useConfig();
+  const customTheme = config.customAppTheme ?? DEFAULT_CUSTOM_APP_THEME;
   const { activeTab, setActiveTab } = useSettingsTab();
   const category = SETTINGS_CATEGORIES.find(item => item.id === activeTab);
   const [testAnimOpen, setTestAnimOpen] = useState(false);
+
+  const updateCustomTheme = (field: "bg" | "surface1" | "surface2" | "surface3" | "elevated" | "line" | "accent", color: string) => {
+    const next: CustomAppTheme = { ...customTheme, surfaces: [...customTheme.surfaces] as CustomAppTheme["surfaces"] };
+    if (field === "bg" || field === "line" || field === "accent") next[field] = color;
+    else next.surfaces[{ surface1: 0, surface2: 1, surface3: 2, elevated: 3 }[field]] = color;
+    update({ appTheme: "custom", customAppTheme: next, ...(field === "accent" ? { accentColor: color } : {}) });
+  };
 
   useEffect(() => {
     try {
@@ -2158,7 +2167,7 @@ export function Settings() {
         <div className="flex flex-col gap-6 fade-in">
           <SubSection title={t("settings.interfaceTheme", "ТЕМА ИНТЕРФЕЙСА")}>
             <Card className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
-              {APP_THEMES.map((theme) => {
+              {[...APP_THEMES, { id: "custom", name: "Своя тема", nameEn: "Custom", bg: customTheme.bg, surfaces: customTheme.surfaces, line: customTheme.line, accent: customTheme.accent }].map((theme) => {
                 const active = (config.appTheme ?? "obsidian") === theme.id;
                 return <button key={theme.id} type="button" aria-pressed={active} onClick={() => update({ appTheme: theme.id, accentColor: theme.accent })}
                   className={cn("flex min-w-0 items-center gap-3 border p-3 text-left transition-colors", active ? "border-accent/70 bg-surface-2" : "border-white/10 hover:border-white/25 hover:bg-surface-2/50")}>
@@ -2166,11 +2175,28 @@ export function Settings() {
                     <span className="h-2 w-10" style={{ backgroundColor: theme.surfaces[1] }} />
                     <span className="flex items-center justify-between"><span className="h-1 w-6" style={{ backgroundColor: theme.surfaces[2] }} /><i className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: theme.accent }} /></span>
                   </span>
-                  <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-semibold text-text-1">{i18n.language.startsWith("ru") ? theme.name : theme.nameEn}</span><span className="mt-0.5 block truncate text-[11px] text-text-3">{i18n.language.startsWith("ru") ? theme.caption : theme.captionEn}</span></span>
+                  <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-semibold text-text-1">{i18n.language.startsWith("ru") ? theme.name : theme.nameEn}</span></span>
                   {active && <Check size={15} className="shrink-0 text-accent" />}
                 </button>;
               })}
             </Card>
+            {config.appTheme === "custom" && <Card className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {([
+                ["bg", t("settings.themeBackground", "Фон"), customTheme.bg],
+                ["surface1", t("settings.themeSurface1", "Поверхность 1"), customTheme.surfaces[0]],
+                ["surface2", t("settings.themeSurface2", "Поверхность 2"), customTheme.surfaces[1]],
+                ["surface3", t("settings.themeSurface3", "Поверхность 3"), customTheme.surfaces[2]],
+                ["elevated", t("settings.themeElevated", "Всплывающие элементы"), customTheme.surfaces[3]],
+                ["line", t("settings.themeBorders", "Разделители"), customTheme.line],
+                ["accent", t("settings.themeAccent", "Акцент"), customTheme.accent],
+              ] as const).map(([field, label, color]) => <label key={field} className="flex min-w-0 items-center justify-between gap-3 border-b border-white/[0.06] py-2">
+                <span className="truncate text-[13px] text-text-2">{label}</span>
+                <span className="flex shrink-0 items-center gap-2">
+                  <code className="text-[11px] uppercase text-text-3">{color}</code>
+                  <input aria-label={label} type="color" value={color} onChange={(event) => updateCustomTheme(field, event.target.value)} className="h-8 w-10 cursor-pointer border-0 bg-transparent p-0" />
+                </span>
+              </label>)}
+            </Card>}
           </SubSection>
 
           <SubSection title={t("settings.subTheme", "Цвета и акцент")}>

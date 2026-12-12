@@ -73,6 +73,12 @@ const fallback: AppConfig = {
   spatialAudioBass: 0.6,
   bgStyle: "default",
   appTheme: "obsidian",
+  customAppTheme: {
+    bg: "#070709",
+    surfaces: ["#101014", "#19191f", "#24242c", "#30303a"],
+    line: "#373740",
+    accent: "#ff252f",
+  },
   glassOpacity: 0.4,
   glassBlur: 20,
   glassBlurScene: false,

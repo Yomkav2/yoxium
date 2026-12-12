@@ -241,6 +241,7 @@ export interface AppConfig {
   spatialAudioBass?: number;
   bgStyle?: BgStyle;
   appTheme?: string;
+  customAppTheme?: CustomAppTheme;
   glassOpacity?: number;
   glassBlur?: number;
   glassBlurScene?: boolean;
@@ -274,6 +275,13 @@ export interface AppConfig {
   yandexDirect?: boolean;
   proxyUrl?: string | null;
   serviceProxies?: Partial<Record<"yandex" | "soundcloud" | "spotify" | "deezer" | "ytmusic" | "vk", string>>;
+}
+
+export interface CustomAppTheme {
+  bg: string;
+  surfaces: [string, string, string, string];
+  line: string;
+  accent: string;
 }
 
 export interface YoxiumAccount {

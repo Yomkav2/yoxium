@@ -1,4 +1,4 @@
-import { History, ListMusic, Play, ThumbsDown, X } from "lucide-react";
+import { Heart, History, ListMusic, Play, ThumbsDown, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArtistLinks } from "./ArtistLinks";
@@ -9,6 +9,7 @@ import { useConfig } from "../lib/config";
 import { getAnimationParams } from "../lib/animation";
 import { usePlayer } from "../lib/player";
 import type { Track } from "../lib/types";
+import { useLikes } from "../lib/likes";
 
 interface WaveQueueDrawerProps {
   open: boolean;
@@ -24,6 +25,7 @@ export function WaveQueueDrawer({ open, onClose }: WaveQueueDrawerProps) {
   const orderPos = usePlayer((s) => s.orderPos);
   const waveHistory = usePlayer((s) => s.waveHistory);
   const dislikeCurrent = usePlayer((s) => s.dislikeCurrent);
+  const likes = useLikes();
 
   const animationPreset = useConfig((s) => s.config.animationPreset);
   const customAnimationDuration = useConfig((s) => s.config.customAnimationDuration);
@@ -202,6 +204,7 @@ export function WaveQueueDrawer({ open, onClose }: WaveQueueDrawerProps) {
                       >
                         {track.title}
                       </p>
+                      {(track.liked || likes.isLiked(track)) && <Heart size={12} fill="currentColor" className="shrink-0 text-accent" aria-label={t("menu.unlike", "Liked")} />}
                       {isCurrent && (
                         <span className="shrink-0 flex items-center gap-1 rounded bg-accent/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-accent border border-accent/30">
                           <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />
@@ -280,7 +283,7 @@ export function WaveQueueDrawer({ open, onClose }: WaveQueueDrawerProps) {
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-semibold text-text-1">{track.title}</p>
+                  <div className="flex min-w-0 items-center gap-1.5"><p className="truncate text-xs font-semibold text-text-1">{track.title}</p>{(track.liked || likes.isLiked(track)) && <Heart size={12} fill="currentColor" className="shrink-0 text-accent" aria-label={t("menu.unlike", "Liked")} />}</div>
                   <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-text-3 min-w-0">
                     <ArtistLinks track={track} onNavigate={handleClose} className="truncate" />
                     <ProviderBadge provider={track.provider} className="h-3 w-3 shrink-0" />

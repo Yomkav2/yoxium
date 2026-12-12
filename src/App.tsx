@@ -261,8 +261,10 @@ export default function App() {
   const isDragging = useGlobalDrop();
   const isMini = window.location.hash.includes("/mini-player");
   const playerError = usePlayer((s) => s.error);
+  const playingCover = usePlayer((s) => currentTrack(s)?.cover ?? null);
   const accentColor = useConfig((s) => s.config.accentColor);
   const appTheme = useConfig((s) => s.config.appTheme);
+  const customAppTheme = useConfig((s) => s.config.customAppTheme);
   const animationPreset = useConfig((s) => s.config.animationPreset);
   const customAnimationDuration = useConfig((s) => s.config.customAnimationDuration);
   const customAnimationEasing = useConfig((s) => s.config.customAnimationEasing);
@@ -305,12 +307,51 @@ export default function App() {
   }, [bgStyle, glassOpacity, glassBlur]);
 
   useEffect(() => {
-    applyAppTheme(appTheme);
-  }, [appTheme]);
+    applyAppTheme(appTheme, customAppTheme);
+  }, [appTheme, customAppTheme]);
 
   useEffect(() => {
     applyAccentColor(accentColor);
   }, [accentColor]);
+
+  // Sample the current artwork and tint the whole interface while dynamic mode is active.
+  useEffect(() => {
+    const root = document.documentElement;
+    if (bgStyle !== "dynamic" || !playingCover) {
+      root.style.removeProperty("--artwork-tint");
+      root.style.removeProperty("--color-bg");
+      applyAccentColor(accentColor);
+      return;
+    }
+    let active = true;
+    const image = new Image();
+    image.crossOrigin = "anonymous";
+    image.onload = () => {
+      if (!active) return;
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 24;
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        if (!context) return;
+        context.drawImage(image, 0, 0, 24, 24);
+        const pixels = context.getImageData(0, 0, 24, 24).data;
+        let r = 0, g = 0, b = 0, count = 0;
+        for (let i = 0; i < pixels.length; i += 16) {
+          const brightness = (pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3;
+          if (pixels[i + 3] < 180 || brightness < 24 || brightness > 235) continue;
+          r += pixels[i]; g += pixels[i + 1]; b += pixels[i + 2]; count++;
+        }
+        if (!count) return;
+        const red = Math.round(r / count), green = Math.round(g / count), blue = Math.round(b / count);
+        const color = `#${[red, green, blue].map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
+        root.style.setProperty("--artwork-tint", color);
+        root.style.setProperty("--color-bg", `color-mix(in srgb, ${color} 12%, #000000)`);
+        applyAccentColor(color);
+      } catch { /* Cross origin artwork may not allow pixel sampling. */ }
+    };
+    image.src = playingCover;
+    return () => { active = false; };
+  }, [playingCover, bgStyle, accentColor]);
 
   useEffect(() => {
     if (playerError && !isMini) useToast.getState().show(t("player.retryPlayback"));

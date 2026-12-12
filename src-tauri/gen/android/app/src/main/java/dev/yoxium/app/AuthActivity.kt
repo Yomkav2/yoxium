@@ -24,7 +24,16 @@ class AuthActivity : Activity() {
     fun close(label: String) { synchronized(windows) { windows[label]?.get() }?.let { it.runOnUiThread { it.finish() } } }
     fun cookies(label: String, url: String): String? {
       val activity = synchronized(windows) { windows[label]?.get() } ?: return null
-      return CookieManager.getInstance().getCookie(url)?.takeIf { it.isNotBlank() }
+      val sources = if (label == "vk-auth") listOf(url, "https://vk.ru/") else listOf(url)
+      val cookies = linkedMapOf<String, String>()
+      sources.forEach { source ->
+        CookieManager.getInstance().getCookie(source)?.split(';')?.forEach { part ->
+          val cookie = part.trim()
+          val name = cookie.substringBefore('=', "")
+          if (name.isNotBlank() && cookie.contains('=')) cookies[name] = cookie.substringAfter('=')
+        }
+      }
+      return cookies.entries.joinToString("; ") { "${it.key}=${it.value}" }.takeIf { it.isNotBlank() }
     }
   }
   private lateinit var web: WebView

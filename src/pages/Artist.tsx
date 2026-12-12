@@ -1,4 +1,4 @@
-import { ArrowLeft, Disc, Music2, Play, User } from "lucide-react";
+import { ArrowLeft, Disc, Music2, User } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
@@ -39,12 +39,6 @@ export function ArtistPage() {
   useEffect(() => {
     void load();
   }, [load]);
-
-  const handlePlayAll = () => {
-    if (artist && artist.topTracks.length > 0) {
-      playQueue(artist.topTracks, 0, artist.name);
-    }
-  };
 
   const chronologicalTracks = useMemo(() => {
     if (!artist) return [];
@@ -110,7 +104,7 @@ export function ArtistPage() {
               }
             }}
             title={t("menu.viewCover", "View photo")}
-            className="group relative block h-32 w-32 sm:h-40 sm:w-40 overflow-hidden rounded-full border-2 border-white/10 shadow-[0_16px_40px_rgba(0,0,0,0.85)] cursor-pointer hover:scale-105 active:scale-95 transition-transform duration-200"
+            className="group relative block h-32 w-32 sm:h-40 sm:w-40 overflow-hidden rounded-full shadow-[0_16px_40px_rgba(0,0,0,0.85)] cursor-pointer hover:scale-105 active:scale-95 transition-transform duration-200"
           >
             <Cover
               src={artist.cover}
@@ -185,24 +179,12 @@ export function ArtistPage() {
             </div>
           )}
 
-          {/* Action buttons: Play All */}
-          {artist.topTracks.length > 0 && (
-            <div className="mt-2 flex items-center gap-3">
-              <button
-                type="button"
-                onClick={handlePlayAll}
-                className="group relative flex items-center gap-2.5 overflow-hidden rounded-full bg-gradient-to-b from-[#b81d1d] to-[#7f1111] px-6 py-2.5 text-sm font-semibold text-white shadow-[0_0_16px_rgba(225,45,45,0.45)] transition-all duration-200 hover:from-[#d12424] hover:to-[#991414] hover:shadow-[0_0_24px_rgba(225,45,45,0.65)] active:scale-95 after:pointer-events-none after:absolute after:inset-x-0 after:top-0 after:h-[35%] after:bg-gradient-to-b after:from-white/35 after:to-transparent"
-              >
-                <Play size={16} fill="currentColor" strokeWidth={0} className="translate-x-[1px]" />
-                <span>{t("player.play")}</span>
-              </button>
-            </div>
-          )}
         </div>
       </header>
 
+      <div className="grid min-w-0 gap-6 lg:grid-cols-2">
       {/* Popular Tracks Section */}
-      <section className="flex flex-col gap-4">
+      <section className="flex min-w-0 flex-col gap-4">
         <div className="flex items-center justify-between">
           <h2 className="font-syncopate uppercase tracking-wider text-base md:text-lg font-bold text-text-1">
             {t("artist.popularTracks", "Popular Tracks")}
@@ -210,26 +192,32 @@ export function ArtistPage() {
         </div>
 
         {artist.topTracks.length > 0 ? (
-          <TrackCollection
-            tracks={artist.topTracks}
-            showLiked
-            onPlay={(idx) => playQueue(artist.topTracks, idx, `${artist.name} — Popular`)}
-          />
+          <div className="max-h-[28rem] overflow-y-auto overscroll-contain pr-1">
+            <TrackCollection tracks={artist.topTracks} showLiked onPlay={(idx) => playQueue(artist.topTracks, idx, `${artist.name} — Popular`)} />
+          </div>
         ) : (
           <EmptyState icon={Music2} title={t("artist.noTracks", "No popular tracks available")} />
         )}
       </section>
 
+      <section className="flex min-w-0 flex-col gap-4">
+        <h2 className="font-syncopate uppercase tracking-wider text-base md:text-lg font-bold text-text-1">{t("artist.allTracks", "All Tracks (Newest First)")}</h2>
+        <div className="max-h-[28rem] overflow-y-auto overscroll-contain pr-1">
+          {chronologicalTracks.length ? <TrackCollection tracks={chronologicalTracks} showLiked onPlay={(idx) => playQueue(chronologicalTracks, idx, `${artist.name} — All Tracks`)} /> : <EmptyState icon={Music2} title={t("artist.noTracks", "No tracks available")} />}
+        </div>
+      </section>
+      </div>
+
       {/* Discography / Albums Section */}
       {chronologicalAlbums.length > 0 && (
-        <section className="flex flex-col gap-4">
+        <section className="flex min-w-0 flex-col gap-4">
           <div className="flex items-center justify-between">
             <h2 className="font-syncopate uppercase tracking-wider text-base md:text-lg font-bold text-text-1">
               {t("artist.discography", "Discography & Releases")}
             </h2>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-3">
+          <div className="flex gap-3 overflow-x-auto overscroll-x-contain pb-2">
             {chronologicalAlbums.map((album) => {
               const targetRoute =
                 artist.provider === "yandex"
@@ -240,7 +228,7 @@ export function ArtistPage() {
                 <button
                   key={`${artist.provider}-${album.id}`}
                   onClick={() => navigate(targetRoute)}
-                  className="group flex w-full flex-col gap-3 rounded-xl glass-surface bg-surface-1 p-3 text-left raised transition-colors hover:bg-surface-2 cursor-pointer"
+                  className="group flex w-40 shrink-0 flex-col gap-3 rounded-xl glass-surface bg-surface-1 p-3 text-left raised transition-colors hover:bg-surface-2 cursor-pointer"
                 >
                   <Cover src={album.cover} rounded="rounded-lg" className="aspect-square h-auto w-full" />
                   <span className="min-w-0">
@@ -267,27 +255,6 @@ export function ArtistPage() {
         </section>
       )}
 
-      {/* All Tracks (Chronological, newest to oldest with release dates) */}
-      {chronologicalTracks.length > 0 && (
-        <section className="flex flex-col gap-4">
-          <div className="flex items-center justify-between">
-            <h2 className="font-syncopate uppercase tracking-wider text-base md:text-lg font-bold text-text-1">
-              {t("artist.allTracks", "All Tracks (Newest First)")}
-            </h2>
-            <span className="text-xs text-text-3 tabular-nums">
-              {chronologicalTracks.length} {t("home.tracks")}
-            </span>
-          </div>
-
-          <TrackCollection
-            tracks={chronologicalTracks}
-            showLiked
-            onPlay={(idx) =>
-              playQueue(chronologicalTracks, idx, `${artist.name} — All Tracks`)
-            }
-          />
-        </section>
-      )}
     </div>
   );
 }

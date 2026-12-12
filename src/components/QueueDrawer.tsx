@@ -1,4 +1,4 @@
-import { History, ListMusic, Pause, Play, Trash2, X } from "lucide-react";
+import { Heart, History, ListMusic, Pause, Play, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArtistLinks } from "./ArtistLinks";
@@ -11,6 +11,7 @@ import { moveItem, useTrackReorder } from "../lib/useTrackReorder";
 import { useQueueDrawer } from "../lib/queueDrawer";
 import type { Track } from "../lib/types";
 import { DislikeMenuButton } from "./DislikeMenuButton";
+import { useLikes } from "../lib/likes";
 
 export function QueueDrawer() {
   const { t } = useTranslation();
@@ -25,6 +26,7 @@ export function QueueDrawer() {
   const waveHistory = usePlayer((s) => s.waveHistory);
   const clearQueue = usePlayer((s) => s.clearQueue);
   const removeFromQueue = usePlayer((s) => s.removeFromQueue);
+  const likes = useLikes();
 
   const animationPreset = useConfig((s) => s.config.animationPreset);
   const customAnimationDuration = useConfig((s) => s.config.customAnimationDuration);
@@ -226,6 +228,7 @@ export function QueueDrawer() {
                       >
                         {track.title}
                       </p>
+                      {(track.liked || likes.isLiked(track)) && <Heart size={12} fill="currentColor" className="shrink-0 text-accent" aria-label={t("menu.unlike", "Liked")} />}
                     </div>
                     <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-text-3 min-w-0">
                       <ArtistLinks track={track} onNavigate={handleClose} className="truncate" />
@@ -299,7 +302,7 @@ export function QueueDrawer() {
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-semibold text-text-1">{track.title}</p>
+                  <div className="flex min-w-0 items-center gap-1.5"><p className="truncate text-xs font-semibold text-text-1">{track.title}</p>{(track.liked || likes.isLiked(track)) && <Heart size={12} fill="currentColor" className="shrink-0 text-accent" aria-label={t("menu.unlike", "Liked")} />}</div>
                   <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-text-3 min-w-0">
                     <ArtistLinks track={track} onNavigate={handleClose} className="truncate" />
                   </div>
