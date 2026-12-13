@@ -1,6 +1,6 @@
 [package]
 name = "yoxium"
-version = "0.6.28"
+version = "0.6.29"
 description = "Yoxium — music player for SoundCloud and Yandex Music"
 authors = ["Tosha"]
 edition = "2021"
@@ -44,6 +44,7 @@ reqwest = { version = "0.12", default-features = false, features = [
 ] }
 base64 = "0.22"
 regex = "1"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 md-5 = "0.10"
 hmac = "0.12"
 sha2 = "0.10"

@@ -29,6 +29,30 @@ pub fn get_config(state: State<'_, AppState>) -> Config {
 }
 
 #[tauri::command]
+pub async fn artwork_dominant_color(state: State<'_, AppState>, url: String) -> Result<String, String> {
+    let parsed = reqwest::Url::parse(&url).map_err(|_| "invalid_artwork_url")?;
+    let host = parsed.host_str().ok_or("invalid_artwork_url")?;
+    if parsed.scheme() != "https" || host.parse::<std::net::IpAddr>().is_ok() || !host.contains('.') || host == "localhost" {
+        return Err("invalid_artwork_url".into());
+    }
+    let response = state.http.get(parsed).send().await.map_err(|e| e.to_string())?;
+    if !response.status().is_success() { return Err(format!("artwork_http_{}", response.status())); }
+    if response.content_length().is_some_and(|length| length > 8 * 1024 * 1024) { return Err("artwork_too_large".into()); }
+    let bytes = response.bytes().await.map_err(|e| e.to_string())?;
+    if bytes.len() > 8 * 1024 * 1024 { return Err("artwork_too_large".into()); }
+    let bitmap = image::load_from_memory(&bytes).map_err(|_| "invalid_artwork_image")?.thumbnail(32, 32).to_rgb8();
+    let (mut r, mut g, mut b, mut count) = (0u64, 0u64, 0u64, 0u64);
+    for pixel in bitmap.pixels() {
+        let [red, green, blue] = pixel.0;
+        let brightness = (u16::from(red) + u16::from(green) + u16::from(blue)) / 3;
+        if brightness < 20 || brightness > 240 { continue; }
+        r += u64::from(red); g += u64::from(green); b += u64::from(blue); count += 1;
+    }
+    if count == 0 { return Ok("#e12d2d".into()); }
+    Ok(format!("#{:02x}{:02x}{:02x}", r/count, g/count, b/count))
+}
+
+#[tauri::command]
 pub fn restart_app(app: AppHandle) {
     app.request_restart();
 }

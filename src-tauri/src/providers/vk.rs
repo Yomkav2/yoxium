@@ -78,8 +78,21 @@ impl VkProvider {
     async fn reload(&self, rows: &[Value]) -> Result<Vec<Track>, String> {
         let current_user_id = self.user_id.lock().await.unwrap_or(0);
         let mut ids = Vec::new();
-        for r in rows { if let Some(a)=r.as_array() { if a.len()>13 { let hashes=a[13].as_str().unwrap_or("").split('/').collect::<Vec<_>>(); if hashes.len()>5 { let id=format!("{}_{}",a[1],a[0]); self.audio_hashes.lock().await.insert(id,(hashes[2].to_string(),hashes.get(3).unwrap_or(&"").to_string(),as_text(a.get(20).filter(|v|!v.is_null())))); ids.push(format!("{}_{}_{}_{}",a[1],a[0],hashes[2],hashes[5])); } } } }
         let mut tracks = Vec::new();
+        for row in rows {
+            let Some(a) = row.as_array() else { continue };
+            if a.len() <= 13 { continue; }
+            if let Some(meta) = a[13].as_object() {
+                if let Some(track) = parse_streamed_row(a, meta) { tracks.push(track); }
+                continue;
+            }
+            let hashes=a[13].as_str().unwrap_or("").split('/').collect::<Vec<_>>();
+            if hashes.len()>5 {
+                let id=format!("{}_{}",a[1],a[0]);
+                self.audio_hashes.lock().await.insert(id,(hashes[2].to_string(),hashes.get(3).unwrap_or(&"").to_string(),as_text(a.get(20).filter(|v|!v.is_null()))));
+                ids.push(format!("{}_{}_{}_{}",a[1],a[0],hashes[2],hashes[5]));
+            }
+        }
         for batch in ids.chunks(10) {
             let form=vec![("al","1".into()),("act","reload_audio".into()),("ids",batch.join(","))];
             let value=self.post_player_audio(&form).await?;
@@ -114,8 +127,28 @@ fn parse_ajax_json(body:&str)->Result<Value,serde_json::Error>{
     let text=body.trim().trim_start_matches("<!--").trim_end_matches("-->").trim().trim_start_matches("<!>").trim();
     serde_json::from_str(text)
 }
+fn parse_streamed_row(row:&[Value],meta:&serde_json::Map<String,Value>)->Option<Track>{
+    let id=as_text(row.first()); let owner=as_text(row.get(1));
+    if id.is_empty() || owner.is_empty() { return None; }
+    let streams=meta.get("audio_streams")?.as_array()?;
+    let stream=streams.iter().find(|s|s["url"].as_str().is_some_and(|u|!u.is_empty()))?;
+    let url=stream["url"].as_str()?.to_string();
+    let title=clean_html(row.get(3).and_then(Value::as_str).unwrap_or(""));
+    let artist=clean_html(row.get(4).and_then(Value::as_str).unwrap_or(""));
+    let track_id=format!("{owner}_{id}");
+    let duration=row.get(5).and_then(Value::as_u64).or_else(||row.get(6).and_then(Value::as_u64)).unwrap_or(0);
+    let cover=meta.get("cover").and_then(Value::as_str).or_else(||meta.get("cover_url").and_then(Value::as_str)).map(str::to_string);
+    Some(Track{id:track_id.clone(),provider:"vk".into(),title,artist:artist.clone(),album:None,duration_ms:duration*1000,cover,stream_ref:json!({"url":url,"track_id":track_id,"audio_id":id,"owner_id":owner}),liked:meta["like"].as_bool().unwrap_or(false),permalink:None,artist_id:None,artists:vec![ArtistRef{id:None,name:artist}],release_date:None})
+}
 fn as_text(v:Option<&Value>)->String{v.map(|v|v.as_str().map(str::to_string).unwrap_or_else(||v.to_string())).unwrap_or_default()}
-fn clean_html(s:&str)->String{regex::Regex::new("<[^>]*>").unwrap().replace_all(s,"").replace("&amp;","&").replace("&quot;","\"").replace("&#39;", "'").trim().to_string()}
+fn clean_html(s:&str)->String{
+    let text=regex::Regex::new("<[^>]*>").unwrap().replace_all(s,"").replace("&amp;","&").replace("&quot;","\"").replace("&#39;", "'").replace("&lt;","<").replace("&gt;",">");
+    regex::Regex::new(r"&#(x[0-9a-fA-F]+|[0-9]+);").unwrap().replace_all(&text,|caps:&regex::Captures|{
+        let token=&caps[1];
+        let number=if let Some(hex)=token.strip_prefix('x'){u32::from_str_radix(hex,16).ok()}else{token.parse::<u32>().ok()};
+        number.and_then(char::from_u32).map(|c|c.to_string()).unwrap_or_else(||caps[0].to_string())
+    }).trim().to_string()
+}
 fn find_list(v:&Value)->Option<Vec<Value>>{
     let known=v["data"][0]["list"].as_array().cloned()
         .or_else(||v["payload"][1][1]["playlist"]["list"].as_array().cloned())
@@ -123,7 +156,7 @@ fn find_list(v:&Value)->Option<Vec<Value>>{
     known.or_else(|| {
         fn walk(v:&Value)->Option<Vec<Value>> {
             if let Some(items)=v.as_array() {
-                if items.iter().any(|item| item.as_array().is_some_and(|row| row.len()>13 && row[13].as_str().is_some())) { return Some(items.clone()); }
+                if items.iter().any(|item| item.as_array().is_some_and(|row| row.len()>13 && (row[13].as_str().is_some() || row[13]["audio_streams"].is_array()))) { return Some(items.clone()); }
                 for item in items { if let Some(found)=walk(item) { return Some(found); } }
             } else if let Some(map)=v.as_object() {
                 for item in map.values() { if let Some(found)=walk(item) { return Some(found); } }

@@ -292,6 +292,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            commands::artwork_dominant_color,
             community_albums::album_publish,
             community_albums::shared_album_import,
             community_albums::album_subscription_set,

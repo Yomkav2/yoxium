@@ -324,37 +324,22 @@ export default function App() {
       return;
     }
     let active = true;
-    const image = new Image();
-    image.crossOrigin = "anonymous";
-    image.onload = () => {
+    void ipc<string>("artwork_dominant_color", { url: playingCover }).then((color) => {
       if (!active) return;
-      try {
-        const canvas = document.createElement("canvas");
-        canvas.width = canvas.height = 24;
-        const context = canvas.getContext("2d", { willReadFrequently: true });
-        if (!context) return;
-        context.drawImage(image, 0, 0, 24, 24);
-        const pixels = context.getImageData(0, 0, 24, 24).data;
-        let r = 0, g = 0, b = 0, count = 0;
-        for (let i = 0; i < pixels.length; i += 16) {
-          const brightness = (pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3;
-          if (pixels[i + 3] < 180 || brightness < 24 || brightness > 235) continue;
-          r += pixels[i]; g += pixels[i + 1]; b += pixels[i + 2]; count++;
-        }
-        if (!count) return;
-        const red = Math.round(r / count), green = Math.round(g / count), blue = Math.round(b / count);
-        const color = `#${[red, green, blue].map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
-        root.style.setProperty("--artwork-tint", color);
-        root.style.setProperty("--color-bg", `color-mix(in srgb, ${color} 30%, var(--base-app-bg, #000000))`);
-        root.style.setProperty("--theme-surface-1", `color-mix(in srgb, ${color} 28%, var(--base-theme-surface-1, #0a0a0a))`);
-        root.style.setProperty("--theme-surface-2", `color-mix(in srgb, ${color} 30%, var(--base-theme-surface-2, #141414))`);
-        root.style.setProperty("--theme-surface-3", `color-mix(in srgb, ${color} 32%, var(--base-theme-surface-3, #1d1d1d))`);
-        root.style.setProperty("--theme-elevated", `color-mix(in srgb, ${color} 34%, var(--base-theme-elevated, #242424))`);
-        root.style.setProperty("--color-line", `color-mix(in srgb, ${color} 32%, var(--base-theme-line, #252525))`);
-        applyAccentColor(color);
-      } catch { /* Cross origin artwork may not allow pixel sampling. */ }
-    };
-    image.src = playingCover;
+      root.style.setProperty("--artwork-tint", color);
+      root.style.setProperty("--color-bg", `color-mix(in srgb, ${color} 42%, var(--base-app-bg, #000000))`);
+      root.style.setProperty("--theme-surface-1", `color-mix(in srgb, ${color} 42%, var(--base-theme-surface-1, #0a0a0a))`);
+      root.style.setProperty("--theme-surface-2", `color-mix(in srgb, ${color} 44%, var(--base-theme-surface-2, #141414))`);
+      root.style.setProperty("--theme-surface-3", `color-mix(in srgb, ${color} 46%, var(--base-theme-surface-3, #1d1d1d))`);
+      root.style.setProperty("--theme-elevated", `color-mix(in srgb, ${color} 48%, var(--base-theme-elevated, #242424))`);
+      root.style.setProperty("--color-line", `color-mix(in srgb, ${color} 36%, var(--base-theme-line, #252525))`);
+      applyAccentColor(color);
+    }).catch(() => {
+      if (!active) return;
+      root.style.removeProperty("--artwork-tint");
+      applyAppTheme(appTheme, customAppTheme);
+      applyAccentColor(accentColor);
+    });
     return () => { active = false; };
   }, [playingCover, bgStyle, accentColor, appTheme, customAppTheme]);
 
