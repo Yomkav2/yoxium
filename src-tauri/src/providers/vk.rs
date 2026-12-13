@@ -53,6 +53,24 @@ impl VkProvider {
         let body = self.web_request(&format!("{VK}/al_audio.php"), Some(form)).await?;
         parse_ajax_json(&body).map_err(|_| format!("VK audio endpoint returned a non-JSON response: {}", body.chars().take(240).collect::<String>()))
     }
+    async fn reload_audio_by_ids(&self, ids: &str) -> Result<Value, String> {
+        // VK's web player resolves playable URLs through the mobile audio
+        // endpoint. The desktop endpoint can return the list rows without
+        // stream URLs for newer accounts.
+        let mobile_form = vec![("act", "reload_audio".into()), ("ids", ids.into())];
+        if let Ok(body) = self.web_request("https://m.vk.com/audio", Some(&mobile_form)).await {
+            if let Ok(value) = parse_ajax_json(&body) {
+                if parse_reloaded_tracks(&value).iter().any(|track|track.stream_ref["url"].as_str().is_some_and(|url|!url.is_empty())) { return Ok(value); }
+            }
+        }
+        let desktop_form = vec![("al", "1".into()), ("act", "reload_audio".into()), ("ids", ids.into())];
+        let body = self.web_request(&format!("{VK}/al_audio.php"), Some(&desktop_form)).await?;
+        let value = parse_ajax_json(&body).map_err(|_| "VK не вернул данные потока аудио".to_string())?;
+        if !parse_reloaded_tracks(&value).iter().any(|track|track.stream_ref["url"].as_str().is_some_and(|url|!url.is_empty())) {
+            return Err("VK не вернул аудио по этому идентификатору".into());
+        }
+        Ok(value)
+    }
     pub async fn validate_session(&self, cookie: &str) -> Result<VkUser, String> {
         let cookie = cookie.trim();
         if !cookie.split(';').any(|p| p.trim().starts_with("remixsid=")) { return Err("Сессия VK не найдена. Войдите в аккаунт и попробуйте снова".into()); }
@@ -76,61 +94,37 @@ impl VkProvider {
         Ok((rows, more))
     }
     async fn reload(&self, rows: &[Value]) -> Result<Vec<Track>, String> {
-        let current_user_id = self.user_id.lock().await.unwrap_or(0);
-        let mut ids = Vec::new();
         let mut tracks = Vec::new();
-        let mut fallback_tracks = Vec::new();
+        let mut seen = std::collections::HashSet::new();
         for row in rows {
             let Some(a) = row.as_array() else { continue };
-            if let Some(meta) = find_stream_metadata(row) {
-                if let Some(track) = parse_streamed_row(a, &meta) {
-                    tracks.push(track);
-                    continue;
-                }
-            }
-            if a.len() <= 13 { continue; }
-            if a[13].is_object() {
-                // New VK web clients include stream metadata inline. Preserve
-                // the library entry even when one item has no playable URL.
-                if let Some(track) = parse_streamed_row(a, &serde_json::Map::new()) {
-                    tracks.push(track);
-                }
-                continue;
-            }
-            let hashes=a[13].as_str().unwrap_or("").split('/').collect::<Vec<_>>();
-            if hashes.len()>5 {
-                let id=format!("{}_{}",a[1],a[0]);
-                self.audio_hashes.lock().await.insert(id,(hashes[2].to_string(),hashes.get(3).unwrap_or(&"").to_string(),as_text(a.get(20).filter(|v|!v.is_null()))));
-                ids.push(format!("{}_{}_{}_{}",a[1],a[0],hashes[2],hashes[5]));
-                if let Some(track)=parse_streamed_row(a,&serde_json::Map::new()) {
-                    if !track.title.is_empty() || !track.artist.is_empty() {
-                        fallback_tracks.push(track);
+            let metadata = find_stream_metadata(row);
+            let empty_meta = serde_json::Map::new();
+            let Some(mut track) = parse_streamed_row(a, metadata.as_ref().unwrap_or(&empty_meta)) else { continue };
+
+            // Legacy rows carry hashes for reload_audio and like actions.
+            // Newer web rows can omit these, so playback also has an ID-only
+            // reload fallback in resolve_stream().
+            if let Some(raw) = a.get(13).and_then(Value::as_str) {
+                if serde_json::from_str::<Value>(raw).is_err() {
+                    let hashes = raw.split('/').collect::<Vec<_>>();
+                    if hashes.len() > 5 && !hashes[2].is_empty() && !hashes[5].is_empty() {
+                        let audio_id = as_text(a.first());
+                        let owner_id = as_text(a.get(1));
+                        let key = format!("{owner_id}_{audio_id}");
+                        self.audio_hashes.lock().await.insert(key, (
+                            hashes[2].to_string(),
+                            hashes.get(3).unwrap_or(&"").to_string(),
+                            as_text(a.get(20).filter(|v| !v.is_null())),
+                        ));
+                        track.stream_ref["reload_id"] = json!(format!("{owner_id}_{audio_id}_{}_{}", hashes[2], hashes[5]));
                     }
                 }
-            } else if let Some(track)=parse_streamed_row(a,&serde_json::Map::new()) {
-                // Some VK rows have the usual positional fields but no
-                // reload hash or inline stream data. Keep their metadata in
-                // the library instead of dropping the entire liked list.
-                if !track.title.is_empty() || !track.artist.is_empty() {
-                    tracks.push(track);
-                }
+            }
+            if seen.insert(track.id.clone()) {
+                tracks.push(track);
             }
         }
-        for batch in ids.chunks(10) {
-            let form=vec![("al","1".into()),("act","reload_audio".into()),("ids",batch.join(","))];
-            let value=self.post_player_audio(&form).await?;
-            if let Some(items)=value["data"][0].as_array() { for a in items { if let Some(a)=a.as_array() {
-                let id=as_text(a.first()); let owner=as_text(a.get(1)); let track_id=format!("{owner}_{id}");
-                let title=clean_html(a.get(3).and_then(Value::as_str).unwrap_or("")); let artist=clean_html(a.get(4).and_then(Value::as_str).unwrap_or(""));
-                let mut url=a.get(2).and_then(Value::as_str).unwrap_or("").to_string();
-                if url.contains("audio_api_unavailable") { if let Some(decoded)=decode_audio_api_url(&url,current_user_id) { url=decoded; } }
-                let duration_ms=a.get(5).and_then(Value::as_u64).unwrap_or(0)*1000;
-                let cover=a.get(14).and_then(Value::as_str).and_then(|s|s.split(',').next()).map(str::to_string);
-                tracks.push(Track{id:track_id.clone(),provider:"vk".into(),title,artist:artist.clone(),album:None,duration_ms,cover,stream_ref:json!({"url":url,"track_id":track_id,"audio_id":id,"owner_id":owner}),liked:false,permalink:None,artist_id:None,artists:vec![ArtistRef{id:None,name:artist}],release_date:None});
-            } } }
-        }
-        let loaded_ids=tracks.iter().map(|track|track.id.clone()).collect::<std::collections::HashSet<_>>();
-        tracks.extend(fallback_tracks.into_iter().filter(|track|!loaded_ids.contains(&track.id)));
         Ok(tracks)
     }
     pub async fn search(&self, query: &str, count: u32, offset: u32) -> Result<Vec<Track>, String> {
@@ -145,7 +139,48 @@ impl VkProvider {
     pub async fn playlist(&self,id:&str)->Result<PlaylistDetail,String>{let(owner,pid)=id.split_once('_').ok_or("Invalid VK playlist ID")?;let owner=owner.parse::<u64>().unwrap_or(0);let(rows,_)=self.load_list(owner,pid,0).await?;let tracks=self.reload(&rows).await?;Ok(PlaylistDetail{meta:PlaylistMeta{id:id.into(),provider:"vk".into(),title:format!("VK playlist {pid}"),track_count:tracks.len() as u64,cover:None},tracks})}
     pub async fn add_like(&self,audio_id:&str,owner_id:&str)->Result<(),String>{let key=format!("{owner_id}_{audio_id}");let hashes=self.audio_hashes.lock().await.get(&key).cloned().ok_or("VK: сначала обновите список треков")?;let form=vec![("act","add_audio".into()),("al","1".into()),("aid",audio_id.into()),("oid",owner_id.into()),("hash",hashes.0)];let _=self.post_audio(&form).await?;Ok(())}
     pub async fn remove_like(&self,audio_id:&str,owner_id:&str)->Result<(),String>{let key=format!("{owner_id}_{audio_id}");let hashes=self.audio_hashes.lock().await.get(&key).cloned().ok_or("VK: сначала обновите список треков")?;let form=vec![("act","delete_audio".into()),("al","1".into()),("aid",audio_id.into()),("oid",owner_id.into()),("hash",hashes.1),("restore","1".into()),("track_code",hashes.2)];let _=self.post_audio(&form).await?;Ok(())}
-    pub async fn resolve_stream(&self,stream_ref:&Value,sc:&crate::providers::soundcloud::SoundCloud)->Result<String,String>{let url=stream_ref["url"].as_str().unwrap_or("");if url.is_empty(){return Err("VK не вернул ссылку воспроизведения для трека".into())}if url.contains(".m3u8"){sc.resolve_hls(url,stream_ref["track_id"].as_str().unwrap_or("")).await}else{Ok(url.into())}}
+    pub async fn resolve_stream(&self, stream_ref: &Value, sc: &crate::providers::soundcloud::SoundCloud) -> Result<String, String> {
+        let user_id = self.user_id.lock().await.unwrap_or(0);
+        let mut url = stream_ref["url"].as_str().unwrap_or("").to_string();
+        if url.contains("audio_api_unavailable") {
+            url = decode_audio_api_url(&url, user_id).unwrap_or_default();
+        }
+        if url.is_empty() {
+            let owner = stream_ref["owner_id"].as_str().unwrap_or("");
+            let audio = stream_ref["audio_id"].as_str().unwrap_or("");
+            if owner.is_empty() || audio.is_empty() {
+                return Err("VK не вернул ссылку воспроизведения для трека".into());
+            }
+            let track_id=stream_ref["track_id"].as_str().unwrap_or("");
+            let mut ids=vec![
+                stream_ref["reload_id"].as_str().map(str::to_string).unwrap_or_default(),
+                format!("{owner}_{audio}"),
+                format!("{audio}_{owner}"),
+            ];
+            ids.retain(|candidate|!candidate.is_empty());
+            ids.dedup();
+            let mut resolved=None;
+            for request_ids in ids {
+                resolved=self.reload_audio_by_ids(&request_ids).await.ok()
+                    .and_then(|value|parse_reloaded_tracks(&value).into_iter().find(|track|track.id==track_id))
+                    .and_then(|track|track.stream_ref["url"].as_str().filter(|url|!url.is_empty()).map(str::to_string));
+                if resolved.is_some(){break;}
+            }
+            url = resolved.filter(|candidate| !candidate.is_empty())
+                .ok_or("VK не смог получить поток для этого трека. Попробуйте ещё раз позже")?;
+            if url.contains("audio_api_unavailable") {
+                url = decode_audio_api_url(&url, user_id).unwrap_or_default();
+            }
+            if url.is_empty() {
+                return Err("VK вернул поток, который не удалось расшифровать".into());
+            }
+        }
+        if url.contains(".m3u8") {
+            sc.resolve_hls(&url, stream_ref["track_id"].as_str().unwrap_or("")).await
+        } else {
+            Ok(url)
+        }
+    }
 }
 
 fn parse_ajax_json(body:&str)->Result<Value,serde_json::Error>{
@@ -161,9 +196,11 @@ fn parse_streamed_row(row:&[Value],meta:&serde_json::Map<String,Value>)->Option<
     let title=clean_html(row.get(3).and_then(Value::as_str).unwrap_or(""));
     let artist=clean_html(row.get(4).and_then(Value::as_str).filter(|s|!s.is_empty()).or_else(||row.get(5).and_then(Value::as_str)).unwrap_or(""));
     let track_id=format!("{owner}_{id}");
-    let duration=row.get(6).and_then(Value::as_u64).filter(|seconds|*seconds>0)
-        .or_else(||row.get(5).and_then(Value::as_u64)).unwrap_or(0);
-    let cover=find_string_field(&Value::Object(meta.clone()), &["cover", "cover_url", "photo_600", "photo_300"]);
+    let duration=row.get(5).and_then(Value::as_u64).filter(|seconds|*seconds>0)
+        .or_else(||row.get(6).and_then(Value::as_u64)).unwrap_or(0);
+    let cover=find_string_field(&Value::Object(meta.clone()), &["cover", "cover_url", "photo_600", "photo_300", "thumb", "thumb_photo"])
+        .or_else(||row.get(14).and_then(Value::as_str).and_then(first_cover_url))
+        .or_else(||row.iter().find_map(|value|value.as_str().and_then(first_cover_url)));
     let liked=find_bool_field(&Value::Object(meta.clone()), "like").unwrap_or(false);
     Some(Track{id:track_id.clone(),provider:"vk".into(),title,artist:artist.clone(),album:None,duration_ms:duration*1000,cover,stream_ref:json!({"url":url,"track_id":track_id,"audio_id":id,"owner_id":owner}),liked,permalink:None,artist_id:None,artists:vec![ArtistRef{id:None,name:artist}],release_date:None})
 }
@@ -208,6 +245,44 @@ fn find_string_field(value:&Value,keys:&[&str])->Option<String>{
         Value::Array(items)=>items.iter().find_map(|value|find_string_field(value,keys)),
         _=>None,
     }
+}
+fn first_cover_url(value:&str)->Option<String>{
+    let url=value.split(',').map(str::trim).find(|url|url.starts_with("https://")||url.starts_with("http://"))?;
+    let lower=url.to_ascii_lowercase();
+    let path=lower.split('?').next().unwrap_or(&lower);
+    let looks_like_image=[".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif", "/impg/", "/photo/"]
+        .iter().any(|marker|path.contains(marker))
+        || ["userapi.com", "vkuserphoto.ru", "mycdn.me"].iter().any(|host|lower.contains(host));
+    let looks_like_audio=[".mp3", ".m3u8", "audio_api_unavailable", "/audios/"].iter().any(|marker|lower.contains(marker));
+    (looks_like_image && !looks_like_audio).then(||url.to_string())
+}
+fn parse_reloaded_tracks(value:&Value)->Vec<Track>{
+    fn walk(value:&Value, output:&mut Vec<Track>){
+        match value {
+            Value::Array(items)=>{
+                if items.len()>5 && items.first().is_some_and(|id|!id.is_array()&&!id.is_object())
+                    && items.get(1).is_some_and(|owner|!owner.is_array()&&!owner.is_object())
+                    && items.get(3).and_then(Value::as_str).is_some()
+                {
+                    let metadata=find_stream_metadata(value);
+                    let empty_meta=serde_json::Map::new();
+                    if let Some(track)=parse_streamed_row(items,metadata.as_ref().unwrap_or(&empty_meta)){
+                        if !track.title.is_empty() || !track.artist.is_empty(){output.push(track);}
+                    }
+                } else {
+                    for item in items { walk(item,output); }
+                }
+            }
+            Value::Object(map)=>for item in map.values(){walk(item,output)},
+            Value::String(text) if text.trim_start().starts_with('{')||text.trim_start().starts_with('[')=>{
+                if let Ok(parsed)=serde_json::from_str::<Value>(text){walk(&parsed,output);}
+            }
+            _=>{}
+        }
+    }
+    let mut tracks=Vec::new();
+    walk(value,&mut tracks);
+    tracks
 }
 fn find_bool_field(value:&Value,key:&str)->Option<bool>{
     match value {
