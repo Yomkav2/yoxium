@@ -328,11 +328,18 @@ export default function App() {
       if (!active) return;
       root.style.setProperty("--artwork-tint", color);
       root.style.setProperty("--color-bg", `color-mix(in srgb, ${color} 42%, var(--base-app-bg, #000000))`);
-      root.style.setProperty("--theme-surface-1", `color-mix(in srgb, ${color} 42%, var(--base-theme-surface-1, #0a0a0a))`);
-      root.style.setProperty("--theme-surface-2", `color-mix(in srgb, ${color} 44%, var(--base-theme-surface-2, #141414))`);
-      root.style.setProperty("--theme-surface-3", `color-mix(in srgb, ${color} 46%, var(--base-theme-surface-3, #1d1d1d))`);
-      root.style.setProperty("--theme-elevated", `color-mix(in srgb, ${color} 48%, var(--base-theme-elevated, #242424))`);
-      root.style.setProperty("--color-line", `color-mix(in srgb, ${color} 36%, var(--base-theme-line, #252525))`);
+      // Tint both the theme-level aliases and Tailwind's actual surface tokens.
+      // The stronger mix makes the active artwork color visible on cards and
+      // controls instead of leaving them close to the selected static theme.
+      root.style.setProperty("--theme-surface-1", `color-mix(in srgb, ${color} 62%, var(--base-theme-surface-1, #0a0a0a))`);
+      root.style.setProperty("--theme-surface-2", `color-mix(in srgb, ${color} 68%, var(--base-theme-surface-2, #141414))`);
+      root.style.setProperty("--theme-surface-3", `color-mix(in srgb, ${color} 72%, var(--base-theme-surface-3, #1d1d1d))`);
+      root.style.setProperty("--theme-elevated", `color-mix(in srgb, ${color} 75%, var(--base-theme-elevated, #242424))`);
+      root.style.setProperty("--color-surface-1", `color-mix(in srgb, ${color} 62%, var(--base-theme-surface-1, #0a0a0a))`);
+      root.style.setProperty("--color-surface-2", `color-mix(in srgb, ${color} 68%, var(--base-theme-surface-2, #141414))`);
+      root.style.setProperty("--color-surface-3", `color-mix(in srgb, ${color} 72%, var(--base-theme-surface-3, #1d1d1d))`);
+      root.style.setProperty("--color-elevated", `color-mix(in srgb, ${color} 75%, var(--base-theme-elevated, #242424))`);
+      root.style.setProperty("--color-line", `color-mix(in srgb, ${color} 60%, var(--base-theme-line, #252525))`);
       applyAccentColor(color);
     }).catch(() => {
       if (!active) return;
