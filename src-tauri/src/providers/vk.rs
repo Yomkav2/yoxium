@@ -79,10 +79,11 @@ impl VkProvider {
         let current_user_id = self.user_id.lock().await.unwrap_or(0);
         let mut ids = Vec::new();
         let mut tracks = Vec::new();
+        let mut fallback_tracks = Vec::new();
         for row in rows {
             let Some(a) = row.as_array() else { continue };
             if let Some(meta) = find_stream_metadata(row) {
-                if let Some(track) = parse_streamed_row(a, meta) {
+                if let Some(track) = parse_streamed_row(a, &meta) {
                     tracks.push(track);
                     continue;
                 }
@@ -101,6 +102,18 @@ impl VkProvider {
                 let id=format!("{}_{}",a[1],a[0]);
                 self.audio_hashes.lock().await.insert(id,(hashes[2].to_string(),hashes.get(3).unwrap_or(&"").to_string(),as_text(a.get(20).filter(|v|!v.is_null()))));
                 ids.push(format!("{}_{}_{}_{}",a[1],a[0],hashes[2],hashes[5]));
+                if let Some(track)=parse_streamed_row(a,&serde_json::Map::new()) {
+                    if !track.title.is_empty() || !track.artist.is_empty() {
+                        fallback_tracks.push(track);
+                    }
+                }
+            } else if let Some(track)=parse_streamed_row(a,&serde_json::Map::new()) {
+                // Some VK rows have the usual positional fields but no
+                // reload hash or inline stream data. Keep their metadata in
+                // the library instead of dropping the entire liked list.
+                if !track.title.is_empty() || !track.artist.is_empty() {
+                    tracks.push(track);
+                }
             }
         }
         for batch in ids.chunks(10) {
@@ -116,6 +129,8 @@ impl VkProvider {
                 tracks.push(Track{id:track_id.clone(),provider:"vk".into(),title,artist:artist.clone(),album:None,duration_ms,cover,stream_ref:json!({"url":url,"track_id":track_id,"audio_id":id,"owner_id":owner}),liked:false,permalink:None,artist_id:None,artists:vec![ArtistRef{id:None,name:artist}],release_date:None});
             } } }
         }
+        let loaded_ids=tracks.iter().map(|track|track.id.clone()).collect::<std::collections::HashSet<_>>();
+        tracks.extend(fallback_tracks.into_iter().filter(|track|!loaded_ids.contains(&track.id)));
         Ok(tracks)
     }
     pub async fn search(&self, query: &str, count: u32, offset: u32) -> Result<Vec<Track>, String> {
@@ -146,23 +161,30 @@ fn parse_streamed_row(row:&[Value],meta:&serde_json::Map<String,Value>)->Option<
     let title=clean_html(row.get(3).and_then(Value::as_str).unwrap_or(""));
     let artist=clean_html(row.get(4).and_then(Value::as_str).filter(|s|!s.is_empty()).or_else(||row.get(5).and_then(Value::as_str)).unwrap_or(""));
     let track_id=format!("{owner}_{id}");
-    let duration=row.get(6).and_then(Value::as_u64).or_else(||row.get(5).and_then(Value::as_u64)).unwrap_or(0);
+    let duration=row.get(6).and_then(Value::as_u64).filter(|seconds|*seconds>0)
+        .or_else(||row.get(5).and_then(Value::as_u64)).unwrap_or(0);
     let cover=find_string_field(&Value::Object(meta.clone()), &["cover", "cover_url", "photo_600", "photo_300"]);
     let liked=find_bool_field(&Value::Object(meta.clone()), "like").unwrap_or(false);
     Some(Track{id:track_id.clone(),provider:"vk".into(),title,artist:artist.clone(),album:None,duration_ms:duration*1000,cover,stream_ref:json!({"url":url,"track_id":track_id,"audio_id":id,"owner_id":owner}),liked,permalink:None,artist_id:None,artists:vec![ArtistRef{id:None,name:artist}],release_date:None})
 }
-fn find_stream_metadata(value:&Value)->Option<&serde_json::Map<String,Value>>{
-    fn walk(value:&Value)->Option<&serde_json::Map<String,Value>>{
+fn find_stream_metadata(value:&Value)->Option<serde_json::Map<String,Value>>{
+    fn walk(value:&Value, depth:u8)->Option<serde_json::Map<String,Value>>{
+        if depth>32 { return None; }
         match value {
             Value::Object(map) => {
-                if map.contains_key("audio_streams") { return Some(map); }
-                map.values().find_map(walk)
+                if map.contains_key("audio_streams") { return Some(map.clone()); }
+                map.values().find_map(|value|walk(value,depth+1))
             }
-            Value::Array(items) => items.iter().find_map(walk),
+            Value::Array(items) => items.iter().find_map(|value|walk(value,depth+1)),
+            Value::String(text) if text.trim_start().starts_with('{') || text.trim_start().starts_with('[') => {
+                serde_json::from_str::<Value>(text).ok().and_then(|parsed|walk(&parsed,depth+1))
+            }
             _ => None,
         }
     }
-    walk(value)
+    // VK sometimes embeds the audio metadata as a JSON-encoded string inside
+    // the positional track row instead of returning it as an object.
+    walk(value,0)
 }
 fn find_audio_url(value:&Value)->Option<String>{
     match value {
@@ -197,8 +219,19 @@ fn find_bool_field(value:&Value,key:&str)->Option<bool>{
 fn describe_vk_row(row:&Value)->String{
     let Some(items)=row.as_array() else{return "строка не является массивом".into()};
     let metadata=find_stream_metadata(row);
-    let stream_count=metadata.and_then(|m|m.get("audio_streams")).and_then(Value::as_array).map(Vec::len).unwrap_or(0);
-    format!("полей: {}, метаданные аудио: {}, потоков: {}",items.len(),metadata.is_some(),stream_count)
+    let stream_count=metadata.as_ref().and_then(|m|m.get("audio_streams")).and_then(Value::as_array).map(Vec::len).unwrap_or(0);
+    let field_types=items.iter().enumerate().map(|(index,value)| {
+        let kind=match value {
+            Value::Null=>"null",
+            Value::Bool(_)=>"bool",
+            Value::Number(_)=>"num",
+            Value::String(text)=>if serde_json::from_str::<Value>(text).is_ok(){"json-str"}else{"str"},
+            Value::Array(_)=>"array",
+            Value::Object(_)=>"object",
+        };
+        format!("{index}:{kind}")
+    }).collect::<Vec<_>>().join(",");
+    format!("полей: {}, метаданные аудио: {}, потоков: {}; типы полей: {field_types}",items.len(),metadata.is_some(),stream_count)
 }
 fn as_text(v:Option<&Value>)->String{v.map(|v|v.as_str().map(str::to_string).unwrap_or_else(||v.to_string())).unwrap_or_default()}
 fn clean_html(s:&str)->String{
